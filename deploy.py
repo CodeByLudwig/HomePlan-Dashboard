@@ -3,9 +3,9 @@ import os
 
 HOST = os.environ.get("HOMEY_HOST", "192.168.1.100")
 PORT = int(os.environ.get("HOMEY_FTP_PORT", "5081"))
-REMOTE_DIR = os.environ.get("HOMEY_REMOTE_DIR", "/homeplan")
+REMOTE_DIR = os.environ.get("HOMEY_REMOTE_DIR", "/homeplan").rstrip("/") or "/"
 
-FILES = [
+ROOT_FILES = [
     "index.html",
     "sw.js",
     "manifest.webmanifest",
@@ -13,22 +13,39 @@ FILES = [
     "icon-192.png",
     "icon-512.png",
     "config.json",
-    "css/dashboard.css",
-    "css/3d.css",
-    "js/dashboard.js",
-    "js/i18n.js",
-    "js/scene-core.js",
-    "js/devices-3d.js",
-    "js/ha-connector.js",
-    "js/homey-api.js",
-    "js/animations-fpv.js",
-    "js/house-editor.js",
-    "local/wohnung-daniel.js",
 ]
+
+ASSET_DIRS = [
+    "css",
+    "js",
+    "local",
+]
+
+
+def collect_files(root):
+    files = []
+    for name in ROOT_FILES:
+        if os.path.isfile(os.path.join(root, name)):
+            files.append(name)
+
+    for folder in ASSET_DIRS:
+        dir_path = os.path.join(root, folder)
+        if not os.path.isdir(dir_path):
+            continue
+        for entry in sorted(os.listdir(dir_path)):
+            if entry.startswith("."):
+                continue
+            full = os.path.join(dir_path, entry)
+            if os.path.isfile(full):
+                files.append(f"{folder}/{entry}")
+    return files
 
 
 def ensure_dir(ftp, path):
     parts = [p for p in path.split("/") if p]
+    if not parts:
+        ftp.cwd("/")
+        return
     cur = ""
     for p in parts:
         cur += "/" + p
@@ -41,17 +58,20 @@ def ensure_dir(ftp, path):
 
 def main():
     root = os.path.dirname(os.path.abspath(__file__))
+    files = collect_files(root)
+
     ftp = ftplib.FTP()
     ftp.connect(HOST, PORT, timeout=10)
     ftp.login()
     ftp.set_pasv(False)
 
-    for rel in FILES:
+    for rel in files:
         local_path = os.path.join(root, rel.replace("/", os.sep))
-        if not os.path.exists(local_path):
-            continue
         sub = os.path.dirname(rel)
-        target_dir = f"{REMOTE_DIR}/{sub}" if sub else REMOTE_DIR
+        if REMOTE_DIR == "/":
+            target_dir = f"/{sub}" if sub else "/"
+        else:
+            target_dir = f"{REMOTE_DIR}/{sub}" if sub else REMOTE_DIR
         ensure_dir(ftp, target_dir)
         fname = os.path.basename(rel)
         with open(local_path, "rb") as f:

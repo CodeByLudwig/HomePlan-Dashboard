@@ -788,13 +788,9 @@ function getCurrentFpvRoomId(x, z) {
     }
     return null;
   }
-  if (cfg && (cfg.id === 'wohnung_daniel' || cfg.preset === 'wohnung_daniel')) {
-    if (x < -0.6 && z >= -0.6 && z <= 1.65) return 'bad';
-    if (x <= 1.0 && z < -0.6) return 'schlafzimmer';
-    if (x > 1.0 && z < -0.6) return 'wohnzimmer';
-    if (x >= 2.6 && z >= -0.6 && z <= 3.2) return 'kueche';
-    if (x >= 2.6 && z > 3.2) return 'arbeitszimmer';
-    return 'flur';
+  if (typeof window.HOMEPLAN_LOCAL?.getRoomAt === 'function') {
+    const localHit = window.HOMEPLAN_LOCAL.getRoomAt(cfg, x, z);
+    if (localHit) return localHit;
   }
   return null;
 }

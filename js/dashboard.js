@@ -21,6 +21,7 @@
     system: {},
     weather: null,
     artCache: {},
+    artBlurCache: {},
     mediaProg: {},
     insightsCache: {},
     todayEnergy: { loading: false, ts: 0, kwh: null },
@@ -35,19 +36,29 @@
     if (fab) fab.style.display = 'none';
   }
 
-  const SCENE_COLORS = {
-    'basic:cc44f16e-c7f6-4e25-b341-b507a6e20cdd': '#4ade80',
-    'basic:7a60e36c-b21d-4cd5-922f-ad36120b1b38': '#f87171',
-    'basic:fc4cde16-7950-49c7-9b88-07a739ce8bbc': '#60a5fa',
-    'basic:971f53ce-fea1-4dbb-a3db-64924815f4b8': '#38bdf8',
-    'basic:faf5c7ca-874a-410e-9e72-cb8c74e40a58': '#818cf8',
-    'basic:0fcaed1b-f05a-4556-98ea-777833ac3985': '#a78bfa',
-    'basic:18e1fedf-b9f9-455d-9cda-0798db2de741': '#60a5fa',
-    'basic:1fb7f214-ef22-4fb9-9690-f55be709cab6': '#818cf8',
-    'basic:2e77d626-32ca-4eda-a8d9-193a72730d73': '#818cf8',
-    'd46a2735-7c3e-4a1b-b98f-ea62958bb629|windowcoverings_state|up': '#60a5fa',
-    'd46a2735-7c3e-4a1b-b98f-ea62958bb629|windowcoverings_state|down': '#818cf8'
-  };
+  function getLocalDashCfg() {
+    return window.HOMEPLAN_LOCAL?.dashboard || {};
+  }
+
+  // Lokale Dashboard-HTML-Konfiguration (z. B. via gitignored local/*.js) vor Event-Bindung einhängen
+  if (window.HOMEPLAN_LOCAL?.calcsHtml) {
+    const calcsEl = document.querySelector('.dash-calcs');
+    if (calcsEl) calcsEl.outerHTML = window.HOMEPLAN_LOCAL.calcsHtml;
+  }
+  if (window.HOMEPLAN_LOCAL?.heroHtml) {
+    const heroEl = document.querySelector('.hero');
+    if (heroEl) heroEl.outerHTML = window.HOMEPLAN_LOCAL.heroHtml;
+  }
+  if (window.HOMEPLAN_LOCAL?.viewsHtml) {
+    const mainEl = document.querySelector('main.dash-main');
+    const v5El = mainEl?.querySelector('.view[data-view="v5"]');
+    if (mainEl && v5El) {
+      mainEl.querySelectorAll('.view:not([data-view="v5"])').forEach(v => v.remove());
+      v5El.insertAdjacentHTML('beforebegin', window.HOMEPLAN_LOCAL.viewsHtml);
+    }
+  }
+
+  const SCENE_COLORS = getLocalDashCfg().sceneColors || {};
 
   function baseUrl() {
     const raw = (state.ip || 'homey.local').trim().replace(/\/+$/, '');
@@ -253,6 +264,10 @@
       case 'humid': return `${Math.round(Number(val))}%`;
       case 'watt': return `${Math.round(Number(val))} W`;
       case 'power': return `${Math.round(Number(val))}`;
+      case 'mb': {
+        const mb = Number(val);
+        return mb >= 1024 ? `${(mb / 1024).toFixed(1)} GB frei` : `${Math.round(mb)} MB frei`;
+      }
       case 'pct': {
         const num = Number(val);
         return `${Math.round(num <= 1 ? num * 100 : num)}%`;
@@ -317,8 +332,22 @@
 
     document.querySelectorAll('[data-live]').forEach(el => {
       if (el.tagName === 'INPUT') return;
-      const val = resolveKey(el.dataset.live);
+      const key = el.dataset.live || '';
+      const val = resolveKey(key);
       el.textContent = formatVal(val, el.dataset.fmt || '', el.dataset.map || '');
+      const rowVal = el.closest('.row .v');
+      if (rowVal) {
+        el.classList.remove('mz-row-pill', 'is-ok', 'is-warn', 'is-bad', 'is-info', 'is-muted');
+        const cap = key.split(':')[1] || '';
+        if (/^alarm_/.test(cap) && val !== undefined && val !== null) {
+          el.classList.add('mz-row-pill', val ? 'is-bad' : 'is-ok');
+        } else if (cap === 'measure_battery' && Number.isFinite(Number(val))) {
+          const pct = Number(val);
+          el.classList.add('mz-row-pill', pct >= 50 ? 'is-ok' : (pct >= 20 ? 'is-warn' : 'is-bad'));
+        } else if (cap === 'windowcoverings_set' && Number.isFinite(Number(val))) {
+          el.classList.add('mz-row-pill', Number(val) > 0.05 ? 'is-info' : 'is-muted');
+        }
+      }
     });
 
     document.querySelectorAll('[data-show-if]').forEach(el => {
@@ -471,7 +500,10 @@
           ? (ag.dataset.agAlarm || '{names}').replace('{names}', triggered.join(', '))
           : (ag.dataset.agOk || 'Alles ruhig');
       }
-      ag.classList.toggle('is-alarm', triggered.length > 0);
+      const hasAlert = triggered.length > 0;
+      ag.classList.toggle('is-alarm', hasAlert);
+      ag.classList.toggle('ag-ok', !hasAlert);
+      ag.classList.toggle('ag-bad', hasAlert);
     });
 
     document.querySelectorAll('[data-ppl]').forEach(el => {
@@ -827,6 +859,24 @@
       document.querySelectorAll('.sv-wx').forEach(el => {
         el.textContent = `${state.weather.temp.toFixed(1)}°C · ${state.weather.label}`;
       });
+      // Live-Wetter-Pill oben rechts im Hero-Header einhängen / aktualisieren
+      const heroTop = document.querySelector('.hero .hero-top');
+      if (heroTop) {
+        let wxPill = heroTop.querySelector('.mz-hero-wx');
+        if (!wxPill) {
+          wxPill = document.createElement('button');
+          wxPill.type = 'button';
+          wxPill.className = 'mz-hero-wx';
+          wxPill.title = 'Zur Wettervorhersage';
+          wxPill.addEventListener('click', () => {
+            const fc = document.querySelector('.k-forecast');
+            if (fc) fc.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          });
+          heroTop.appendChild(wxPill);
+        }
+        const ico = state.weather.icon || 'i-cloudsun';
+        wxPill.innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#${ico}"></use></svg><b>${state.weather.temp.toFixed(1)}°C</b><span>${state.weather.label}</span>`;
+      }
       document.querySelectorAll('.fc-days').forEach(box => {
         box.innerHTML = state.weather.days.map(d => `
           <div class="fc-day">
@@ -856,29 +906,38 @@
     });
 
     // Schutz aktiv + Bewegung -> auffälliges Alarm-Banner + Puls-Vignette
-    const secVarLoaded = Boolean(state.logic['475c7aa4-a8c2-4a28-93f6-de21501d0fde']);
-    const secActive = Boolean(resolveKey('__logic:475c7aa4-a8c2-4a28-93f6-de21501d0fde'));
+    const secCfg = getLocalDashCfg().security || {};
+    const secLogicId = secCfg.logicId || '';
+    const secVarLoaded = Boolean(secLogicId && state.logic[secLogicId]);
+    const secActive = Boolean(secLogicId && resolveKey(`__logic:${secLogicId}`));
     document.querySelector('.hero.has-home')?.classList.toggle('sec-armed', secActive);
-    document.querySelectorAll('[data-flowrun="basic:cc44f16e-c7f6-4e25-b341-b507a6e20cdd"]').forEach(b => {
-      const on = secVarLoaded && secActive;
-      b.classList.toggle('on', on);
-      b.setAttribute('aria-pressed', String(on));
-    });
-    document.querySelectorAll('[data-flowrun="basic:7a60e36c-b21d-4cd5-922f-ad36120b1b38"]').forEach(b => {
-      const on = secVarLoaded && !secActive;
-      b.classList.toggle('on', on);
-      b.setAttribute('aria-pressed', String(on));
-    });
+    if (secCfg.flowOn) {
+      document.querySelectorAll(`[data-flowrun="${secCfg.flowOn}"]`).forEach(b => {
+        const on = secVarLoaded && secActive;
+        b.classList.add('sec-on');
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
+    }
+    if (secCfg.flowOff) {
+      document.querySelectorAll(`[data-flowrun="${secCfg.flowOff}"]`).forEach(b => {
+        const on = secVarLoaded && !secActive;
+        b.classList.add('sec-off');
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', String(on));
+      });
+    }
     document.querySelectorAll('.mz-inline-stack').forEach(el => {
       el.style.borderColor = secActive ? 'rgba(48,209,88,.48)' : '';
       const num = el.querySelector('.k-metrics .metric .n');
       if (num) num.style.color = secActive ? '#4ade80' : '#fca5a5';
     });
-    const motionHits = [
-      resolveKey('9d9716c3-21fe-48b4-b856-b34a13e47612:alarm_motion') ? 'Arbeitszimmer' : null,
-      resolveKey('c9e8effa-9a01-4b9d-8710-041a056cfdba:alarm_motion') ? 'Schlafzimmer' : null,
-      resolveKey('82b8f342-80e1-4645-929d-7f4110562dd5:alarm_presence') ? 'Flur' : null
-    ].filter(Boolean);
+    const motionHits = Array.isArray(secCfg.sensors) && secCfg.sensors.length
+      ? secCfg.sensors.map(s => resolveKey(`${s.id}:${s.cap || 'alarm_motion'}`) ? s.name : null).filter(Boolean)
+      : Object.values(state.devices || {}).filter(d => {
+          const c = d?.capabilitiesObj;
+          return c && (c.alarm_motion?.value || c.alarm_presence?.value);
+        }).map(d => d.name || 'Sensor');
     const alarmTriggered = secActive && motionHits.length > 0;
     document.body.classList.toggle('mz-alarm-active', alarmTriggered);
     const roomsEl = document.getElementById('mz-alarm-rooms');
@@ -889,10 +948,18 @@
     // Dezente Status-Pills auf dem Uhr-Startbildschirm (.dash-saver)
     const svPills = document.getElementById('sv-pills');
     if (svPills) {
-      const inTemp = resolveKey('82b8f342-80e1-4645-929d-7f4110562dd5:measure_temperature');
+      const saverCfg = getLocalDashCfg().saver || {};
+      const allDevs = Object.values(state.devices || {});
+      const inTemp = saverCfg.tempKey
+        ? resolveKey(saverCfg.tempKey)
+        : allDevs.find(d => typeof d?.capabilitiesObj?.measure_temperature?.value === 'number')?.capabilitiesObj?.measure_temperature?.value;
       const watt = resolveKey('__calc:gesamt_watt');
-      const blinds = resolveKey('d46a2735-7c3e-4a1b-b98f-ea62958bb629:windowcoverings_set');
-      const lampIds = ['119a55cd-b7b5-4534-9004-02f96ee4cf38','157bcdea-09a2-4d61-ae32-3ff001d39b56','c455a083-f644-4d76-8aa9-84d0794c6f6a','67b0ae4f-c4b1-4366-8833-884bafbf0e94','a3924bbd-4f28-44eb-9018-efb17979c88b','af8aaa38-7e5b-4287-bd9b-3815d2156f39','743bb2da-62df-4c31-98ac-67f9a7f48f51','fcbc6251-3563-4cd9-a529-c9342b905a78','972c8120-b14d-4d96-a830-66917fc967f8','f1c832ea-f19d-42ad-9dc8-688ebdfa5c39'];
+      const blinds = saverCfg.blindsKey
+        ? resolveKey(saverCfg.blindsKey)
+        : allDevs.find(d => typeof d?.capabilitiesObj?.windowcoverings_set?.value === 'number')?.capabilitiesObj?.windowcoverings_set?.value;
+      const lampIds = Array.isArray(saverCfg.lampIds) && saverCfg.lampIds.length
+        ? saverCfg.lampIds
+        : allDevs.filter(d => d?.class === 'light' || d?.virtualClass === 'light').map(d => d.id);
       const lampsOn = lampIds.filter(id => Boolean(resolveKey(`${id}:onoff`))).length;
       const tempTxt = inTemp !== undefined && inTemp !== null ? `${Number(inTemp).toFixed(1)}°C innen` : '–';
       const lampsTxt = lampsOn === 0 ? 'Lichter aus' : lampsOn === 1 ? '1 Licht an' : `${lampsOn} Lichter an`;
@@ -978,21 +1045,38 @@
       if (!te.loading && (Date.now() - te.ts >= 60000 || te.kwh === null)) {
         fetchTodayEnergy();
       }
+      const energyCfg = getLocalDashCfg().energy || {};
+      const allDevs = Object.values(state.devices || {});
       const wattNow = typeof state.calcs.gesamt_watt === 'number' ? Math.round(state.calcs.gesamt_watt) : null;
-      const powerIds = ['157bcdea-09a2-4d61-ae32-3ff001d39b56','c455a083-f644-4d76-8aa9-84d0794c6f6a','67b0ae4f-c4b1-4366-8833-884bafbf0e94','a3924bbd-4f28-44eb-9018-efb17979c88b','f1c832ea-f19d-42ad-9dc8-688ebdfa5c39','743bb2da-62df-4c31-98ac-67f9a7f48f51'];
+      const powerIds = Array.isArray(energyCfg.powerIds) && energyCfg.powerIds.length
+        ? energyCfg.powerIds
+        : allDevs.filter(d => d?.capabilitiesObj?.measure_power).map(d => d.id);
       const activePowerDevs = powerIds.filter(id => Number(resolveKey(`${id}:measure_power`) || 0) >= 0.5).length;
       if (te.kwh === null) {
-        if (!state.token) {
-          el.innerHTML = '<div class="muted">Token über ⚙️ setzen</div>';
+        if (!state.token && !state.haToken) {
+          el.innerHTML = '<div class="muted">Bridge über ⚙️ verbinden</div>';
         }
         return;
       }
-      const rooms = [
-        { name: 'Arbeitszimmer', color: '#3b82f6', w: Number(resolveKey('157bcdea-09a2-4d61-ae32-3ff001d39b56:measure_power') || 0) + Number(resolveKey('c455a083-f644-4d76-8aa9-84d0794c6f6a:measure_power') || 0) },
-        { name: 'Wohnzimmer', color: '#30d158', w: Number(resolveKey('67b0ae4f-c4b1-4366-8833-884bafbf0e94:measure_power') || 0) + Number(resolveKey('a3924bbd-4f28-44eb-9018-efb17979c88b:measure_power') || 0) },
-        { name: 'Küche', color: '#ff9f0a', w: Number(resolveKey('f1c832ea-f19d-42ad-9dc8-688ebdfa5c39:measure_power') || 0) },
-        { name: 'Schlafzimmer', color: '#f43f5e', w: Number(resolveKey('743bb2da-62df-4c31-98ac-67f9a7f48f51:measure_power') || 0) }
-      ];
+      const palette = ['#3b82f6', '#30d158', '#ff9f0a', '#f43f5e', '#a78bfa', '#38bdf8'];
+      const rooms = Array.isArray(energyCfg.rooms) && energyCfg.rooms.length
+        ? energyCfg.rooms.map(r => ({
+            name: r.name,
+            color: r.color,
+            w: (r.ids || []).reduce((sum, id) => sum + Number(resolveKey(`${id}:measure_power`) || 0), 0)
+          }))
+        : (() => {
+            const byName = new Map();
+            allDevs.filter(d => d?.capabilitiesObj?.measure_power).forEach(d => {
+              const rName = d.zoneName || d.name || 'Geräte';
+              byName.set(rName, (byName.get(rName) || 0) + Number(d.capabilitiesObj.measure_power.value || 0));
+            });
+            return Array.from(byName.entries()).slice(0, 6).map(([name, w], i) => ({
+              name,
+              color: palette[i % palette.length],
+              w
+            }));
+          })();
       const totalRoomW = rooms.reduce((s, r) => s + Math.max(0, r.w), 0);
       const barSegs = totalRoomW > 0
         ? rooms.filter(r => r.w > 0).map(r => `<span style="width:${((r.w / totalRoomW) * 100).toFixed(1)}%;background:${r.color}" title="${r.name}: ${Math.round(r.w)} W"></span>`).join('')
@@ -1067,6 +1151,88 @@
       });
     });
 
+    if (!window.HOMEPLAN_LOCAL?.viewsHtml) {
+      const allHomey = Object.values(state.devices || {});
+      const allHa = Object.values(state.haEntities || {});
+      const hasAnyBridge = allHomey.length > 0 || allHa.length > 0;
+      if (typeof state.calcs.gesamt_watt !== 'number') {
+        const sumH = allHomey.reduce((s, d) => s + Number(d?.capabilitiesObj?.measure_power?.value || 0), 0);
+        const sumHa = allHa.filter(e => e?.attributes?.unit_of_measurement === 'W' && Number.isFinite(Number(e.state))).reduce((s, e) => s + Number(e.state), 0);
+        state.calcs.gesamt_watt = Math.round(sumH + sumHa);
+      }
+      const heroTemp = document.getElementById('mz-hero-temp');
+      if (heroTemp) {
+        const tDev = allHomey.find(d => typeof d?.capabilitiesObj?.measure_temperature?.value === 'number');
+        const tHa = allHa.find(e => e?.attributes?.device_class === 'temperature' && Number.isFinite(Number(e.state)));
+        const tVal = tDev ? tDev.capabilitiesObj.measure_temperature.value : (tHa ? Number(tHa.state) : null);
+        heroTemp.textContent = tVal !== null ? `${Number(tVal).toFixed(1).replace('.', ',')} °C` : '–';
+      }
+      const chipLamps = document.getElementById('mz-chip-lamps');
+      if (chipLamps) {
+        const hLights = allHomey.filter(d => d?.class === 'light' || d?.virtualClass === 'light');
+        const haLights = allHa.filter(e => String(e?.entity_id || '').startsWith('light.'));
+        const onCount = hLights.filter(d => d?.capabilitiesObj?.onoff?.value).length
+          + haLights.filter(e => e.state === 'on').length;
+        chipLamps.textContent = onCount === 0 ? 'Lichter: Aus' : onCount === 1 ? '1 Licht an' : `${onCount} Lichter an`;
+      }
+      const v0 = document.getElementById('mz-dyn-v0');
+      if (v0 && hasAnyBridge) {
+        const lightTiles = [
+          ...allHomey.filter(d => d?.capabilitiesObj?.onoff && (d.class === 'light' || d.virtualClass === 'light' || d.class === 'socket')).slice(0, 12).map(d => {
+            const on = Boolean(d.capabilitiesObj.onoff.value);
+            return `<button class="tile lamp${on ? ' on' : ''}" data-device="${d.id}" data-cap="onoff" aria-pressed="${on}"><span class="t-ico"><svg class="i" viewBox="0 0 24 24"><use href="#i-lamp"></use></svg></span><span class="t-name">${d.name}</span></button>`;
+          }),
+          ...allHa.filter(e => /^(light|switch)\./.test(e?.entity_id || '')).slice(0, 12).map(e => {
+            const on = e.state === 'on';
+            const name = e.attributes?.friendly_name || e.entity_id;
+            return `<button class="tile lamp${on ? ' on' : ''}" data-device="${e.entity_id}" data-cap="onoff" aria-pressed="${on}"><span class="t-ico"><svg class="i" viewBox="0 0 24 24"><use href="#i-lamp"></use></svg></span><span class="t-name">${name}</span></button>`;
+          })
+        ];
+        const mediaCards = allHomey.filter(d => d?.capabilitiesObj?.speaker_track).slice(0, 4).map(d => {
+          const playing = Boolean(d.capabilitiesObj.speaker_playing?.value);
+          const track = d.capabilitiesObj.speaker_track?.value || 'Bereit';
+          const artist = d.capabilitiesObj.speaker_artist?.value || '';
+          const album = d.capabilitiesObj.speaker_album?.value || '';
+          return `<div class="card k-media${playing ? '' : ' m-idle'}"><h2><span>${d.name}</span></h2><div class="m-head"><div class="m-text"><div class="m-track" data-live="${d.id}:speaker_track">${track}</div><div class="muted" data-live="${d.id}:speaker_artist">${artist}</div><div class="m-album" data-live="${d.id}:speaker_album">${album}</div></div></div><div class="m-info"></div><div class="m-prog" data-pos="${d.id}:speaker_position" data-dur="${d.id}:speaker_duration"><span></span></div><div class="tiles m-ctl"><button class="tile" data-device="${d.id}" data-cap="speaker_prev"><span class="t-ico">⏮</span></button><button class="tile${playing ? ' on' : ''}" data-device="${d.id}" data-cap="speaker_playing"><span class="t-ico">${playing ? '⏸' : '▶'}</span></button><button class="tile" data-device="${d.id}" data-cap="speaker_next"><span class="t-ico">⏭</span></button></div></div>`;
+        }).join('');
+        v0.innerHTML = `${mediaCards}<div class="card"><h2><span>Geräte &amp; Licht</span></h2><div class="tiles">${lightTiles.join('') || '<div class="muted">Keine schaltbaren Geräte gefunden.</div>'}</div></div>`;
+      }
+      const v1 = document.getElementById('mz-dyn-v1');
+      if (v1 && hasAnyBridge) {
+        const byZone = new Map();
+        allHomey.filter(d => d?.capabilitiesObj?.onoff).forEach(d => {
+          const z = d.zoneName || 'Allgemein';
+          if (!byZone.has(z)) byZone.set(z, []);
+          byZone.get(z).push(d);
+        });
+        if (byZone.size) {
+          v1.innerHTML = Array.from(byZone.entries()).map(([zName, devs]) => {
+            const rows = devs.slice(0, 8).map(d => {
+              const on = Boolean(d.capabilitiesObj.onoff.value);
+              return `<button class="tile${on ? ' on' : ''}" data-device="${d.id}" data-cap="onoff" aria-pressed="${on}"><span class="t-ico"><svg class="i" viewBox="0 0 24 24"><use href="#i-lamp"></use></svg></span><span class="t-name">${d.name}</span></button>`;
+            }).join('');
+            return `<div class="card"><h2><span>${zName}</span></h2><div class="tiles">${rows}</div></div>`;
+          }).join('');
+        } else if (allHa.length) {
+          const rows = allHa.filter(e => /^(light|switch|cover)\./.test(e?.entity_id || '')).slice(0, 24).map(e => {
+            const on = e.state === 'on' || e.state === 'open';
+            return `<button class="tile${on ? ' on' : ''}" data-device="${e.entity_id}" data-cap="onoff" aria-pressed="${on}"><span class="t-ico"><svg class="i" viewBox="0 0 24 24"><use href="#i-lamp"></use></svg></span><span class="t-name">${e.attributes?.friendly_name || e.entity_id}</span></button>`;
+          }).join('');
+          v1.innerHTML = `<div class="card"><h2><span>Home Assistant Geräte</span></h2><div class="tiles">${rows}</div></div>`;
+        }
+      }
+      const v3 = document.getElementById('mz-dyn-v3');
+      if (v3 && hasAnyBridge) {
+        const players = allHomey.filter(d => d?.capabilitiesObj?.speaker_track);
+        v3.innerHTML = players.length
+          ? players.map(d => {
+              const playing = Boolean(d.capabilitiesObj.speaker_playing?.value);
+              return `<div class="card k-media${playing ? '' : ' m-idle'}"><h2><span>${d.name}</span></h2><div class="m-head"><div class="m-text"><div class="m-track" data-live="${d.id}:speaker_track">${d.capabilitiesObj.speaker_track?.value || 'Bereit'}</div><div class="muted" data-live="${d.id}:speaker_artist">${d.capabilitiesObj.speaker_artist?.value || ''}</div><div class="m-album" data-live="${d.id}:speaker_album">${d.capabilitiesObj.speaker_album?.value || ''}</div></div></div><div class="m-info"></div><div class="m-prog" data-pos="${d.id}:speaker_position" data-dur="${d.id}:speaker_duration"><span></span></div><div class="tiles m-ctl"><button class="tile" data-device="${d.id}" data-cap="speaker_prev"><span class="t-ico">⏮</span></button><button class="tile${playing ? ' on' : ''}" data-device="${d.id}" data-cap="speaker_playing"><span class="t-ico">${playing ? '⏸' : '▶'}</span></button><button class="tile" data-device="${d.id}" data-cap="speaker_next"><span class="t-ico">⏭</span></button></div></div>`;
+            }).join('')
+          : '<div class="card"><h2><span>Medien</span></h2><div class="muted">Keine aktiven Medien-Player gefunden.</div></div>';
+      }
+    }
+
     const upd = document.getElementById('dash-updated');
     if (upd) upd.textContent = new Date().toLocaleTimeString('de-DE');
 
@@ -1120,13 +1286,22 @@
       }
 
       const card = el.closest('.card.k-media');
-      const infoEl = card?.querySelector('.m-info');
-      let timeChip = infoEl?.querySelector('.mz-prog-time');
-      if (infoEl && !timeChip) {
+      let progRow = el.closest('.mz-prog-row');
+      if (!progRow && el.parentNode) {
+        progRow = document.createElement('div');
+        progRow.className = 'mz-prog-row';
+        el.parentNode.insertBefore(progRow, el);
+        progRow.appendChild(el);
+      }
+      // Remove any legacy timeChip from .m-info if present
+      const legacyChip = card?.querySelector('.m-info .mz-prog-time');
+      if (legacyChip) legacyChip.remove();
+      let timeChip = progRow?.querySelector('.mz-prog-time');
+      if (progRow && !timeChip) {
         timeChip = document.createElement('span');
         timeChip.className = 'm-chip mz-prog-time';
         timeChip.style.display = 'none';
-        infoEl.appendChild(timeChip);
+        progRow.prepend(timeChip);
       }
 
       // Option A: Echter Fortschritt (speaker_position & speaker_duration vorhanden)
@@ -1197,24 +1372,140 @@
     ];
   }
 
+  function buildBlurredArtUrl(srcUrl) {
+    return new Promise((resolve) => {
+      try {
+        const img = new Image();
+        img.decoding = 'async';
+        img.onload = () => {
+          try {
+            const size = 64;
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            if (!ctx) return resolve('');
+            ctx.drawImage(img, 0, 0, size, size);
+            const imgData = ctx.getImageData(0, 0, size, size);
+            const data = imgData.data;
+            const tmp = new Uint8ClampedArray(data.length);
+            const radius = 5;
+            const win = radius * 2 + 1;
+
+            // 3-pass separable box blur (approximates smooth Gaussian blur; works reliably on iOS WebKit)
+            for (let pass = 0; pass < 3; pass++) {
+              // Horizontal pass
+              for (let y = 0; y < size; y++) {
+                const row = y * size;
+                for (let x = 0; x < size; x++) {
+                  let r = 0, g = 0, b = 0;
+                  for (let k = -radius; k <= radius; k++) {
+                    const cx = x + k < 0 ? 0 : (x + k >= size ? size - 1 : x + k);
+                    const idx = (row + cx) * 4;
+                    r += data[idx];
+                    g += data[idx + 1];
+                    b += data[idx + 2];
+                  }
+                  const out = (row + x) * 4;
+                  tmp[out] = r / win;
+                  tmp[out + 1] = g / win;
+                  tmp[out + 2] = b / win;
+                  tmp[out + 3] = 255;
+                }
+              }
+              // Vertical pass
+              for (let x = 0; x < size; x++) {
+                for (let y = 0; y < size; y++) {
+                  let r = 0, g = 0, b = 0;
+                  for (let k = -radius; k <= radius; k++) {
+                    const cy = y + k < 0 ? 0 : (y + k >= size ? size - 1 : y + k);
+                    const idx = (cy * size + x) * 4;
+                    r += tmp[idx];
+                    g += tmp[idx + 1];
+                    b += tmp[idx + 2];
+                  }
+                  const out = (y * size + x) * 4;
+                  data[out] = r / win;
+                  data[out + 1] = g / win;
+                  data[out + 2] = b / win;
+                  data[out + 3] = 255;
+                }
+              }
+            }
+
+            // Boost saturation (1.85x) & adjust brightness (0.62x) for rich ambient glow on OLED/mobile
+            const sat = 1.85;
+            const bright = 0.62;
+            for (let i = 0; i < data.length; i += 4) {
+              const r = data[i], g = data[i + 1], b = data[i + 2];
+              const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+              data[i] = Math.max(0, Math.min(255, (lum + (r - lum) * sat) * bright));
+              data[i + 1] = Math.max(0, Math.min(255, (lum + (g - lum) * sat) * bright));
+              data[i + 2] = Math.max(0, Math.min(255, (lum + (b - lum) * sat) * bright));
+              data[i + 3] = 255;
+            }
+            ctx.putImageData(imgData, 0, 0);
+            resolve(canvas.toDataURL('image/jpeg', 0.86));
+          } catch {
+            resolve('');
+          }
+        };
+        img.onerror = () => resolve('');
+        img.src = srcUrl;
+      } catch {
+        resolve('');
+      }
+    });
+  }
+
+  function blobToDataUrl(blob) {
+    return new Promise((resolve) => {
+      try {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+        reader.onerror = () => resolve('');
+        reader.readAsDataURL(blob);
+      } catch {
+        resolve('');
+      }
+    });
+  }
+
   async function loadArtBlob(url, cacheKey) {
     if (state.artCache[cacheKey]) return state.artCache[cacheKey];
     state.artCache[cacheKey] = 'loading';
+    const rawUrl = url.startsWith('http') ? url : `${baseUrl()}${url}`;
+    const sep = rawUrl.includes('?') ? '&' : '?';
+    const fullUrl = `${rawUrl}${sep}_cb=${encodeURIComponent(cacheKey)}`;
     try {
-      const rawUrl = url.startsWith('http') ? url : `${baseUrl()}${url}`;
-      const sep = rawUrl.includes('?') ? '&' : '?';
-      const fullUrl = `${rawUrl}${sep}_cb=${encodeURIComponent(cacheKey)}`;
-      const fetchOpts = { cache: 'no-store' };
-      if (state.token) fetchOpts.headers = { 'Authorization': `Bearer ${state.token}` };
-      const res = await fetch(fullUrl, fetchOpts);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const blobUrl = URL.createObjectURL(await res.blob());
-      state.artCache[cacheKey] = blobUrl;
+      let res = null;
+      try {
+        const fetchOpts = { cache: 'no-store' };
+        if (state.token) fetchOpts.headers = { 'Authorization': `Bearer ${state.token}` };
+        res = await fetch(fullUrl, fetchOpts);
+      } catch {
+        res = null;
+      }
+      if (!res || !res.ok) {
+        try {
+          res = await fetch(rawUrl, { cache: 'no-store' });
+        } catch {
+          res = null;
+        }
+      }
+      if (!res || !res.ok) throw new Error(`HTTP ${res ? res.status : 'network'}`);
+      const blob = await res.blob();
+      const dataUrl = (await blobToDataUrl(blob)) || URL.createObjectURL(blob);
+      state.artCache[cacheKey] = dataUrl;
+      const blurred = await buildBlurredArtUrl(dataUrl);
+      if (blurred) state.artBlurCache[cacheKey] = blurred;
       updateMediaArtwork();
-      return blobUrl;
+      return dataUrl;
     } catch {
-      state.artCache[cacheKey] = '';
-      return '';
+      // Fallback: direct URL in <img> (works even if fetch() is blocked by CORS/redirect on iOS)
+      state.artCache[cacheKey] = rawUrl;
+      updateMediaArtwork();
+      return rawUrl;
     }
   }
 
@@ -1235,28 +1526,63 @@
       if (!bg) {
         bg = document.createElement('div');
         bg.className = 'mz-media-bg';
+        bg.setAttribute('aria-hidden', 'true');
         card.prepend(bg);
       }
+      let bgImg = bg.querySelector('.mz-media-bg-img');
+      if (!bgImg) {
+        bgImg = document.createElement('img');
+        bgImg.className = 'mz-media-bg-img';
+        bgImg.alt = '';
+        bgImg.setAttribute('aria-hidden', 'true');
+        bg.appendChild(bgImg);
+      }
       const head = card.querySelector('.m-head');
+      let artPh = head?.querySelector('.mz-media-art-ph');
+      if (head && !artPh) {
+        artPh = document.createElement('div');
+        artPh.className = 'mz-media-art-ph';
+        artPh.setAttribute('aria-hidden', 'true');
+        head.prepend(artPh);
+      }
+      if (artPh) {
+        const isTv = dev?.class === 'tv' || /^(hdmi|tv)$/i.test(String(track).trim());
+        const iconId = isTv ? 'i-tv' : 'i-music';
+        if (artPh.dataset.icon !== iconId) {
+          artPh.dataset.icon = iconId;
+          artPh.innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#${iconId}"></use></svg>`;
+        }
+      }
       let art = head?.querySelector('.mz-media-art');
       if (head && !art) {
         art = document.createElement('img');
         art.className = 'mz-media-art';
-        art.alt = 'Album Cover';
+        art.alt = '';
+        art.addEventListener('error', () => {
+          card.classList.remove('has-art');
+          art.removeAttribute('src');
+        });
         head.prepend(art);
       }
 
       if (!imgUrl || !cacheKey) {
         card.classList.remove('has-art');
+        if (art) art.removeAttribute('src');
         return;
       }
 
       const cached = state.artCache[cacheKey];
       if (cached && cached !== 'loading') {
         card.classList.add('has-art');
-        if (art && art.src !== cached) art.src = cached;
-        bg.style.backgroundImage = `url("${cached}")`;
+        if (art && art.getAttribute('src') !== cached) art.src = cached;
+        const blurred = state.artBlurCache[cacheKey];
+        const targetBgSrc = blurred || cached;
+        bg.classList.toggle('is-preblurred', Boolean(blurred));
+        if (bgImg.getAttribute('src') !== targetBgSrc) {
+          bgImg.src = targetBgSrc;
+        }
       } else if (!cached) {
+        card.classList.remove('has-art');
         loadArtBlob(imgUrl, cacheKey);
       }
     });
@@ -1297,10 +1623,13 @@
       return;
     }
     try {
-      if (id === 'cc44f16e-c7f6-4e25-b341-b507a6e20cdd' || id === '7a60e36c-b21d-4cd5-922f-ad36120b1b38') {
-        const nextVal = id === 'cc44f16e-c7f6-4e25-b341-b507a6e20cdd';
-        state.logic['475c7aa4-a8c2-4a28-93f6-de21501d0fde'] = {
-          ...(state.logic['475c7aa4-a8c2-4a28-93f6-de21501d0fde'] || { id: '475c7aa4-a8c2-4a28-93f6-de21501d0fde' }),
+      const secCfg = getLocalDashCfg().security || {};
+      const flowOnId = secCfg.flowOn ? String(secCfg.flowOn).replace(/^basic:/, '') : '';
+      const flowOffId = secCfg.flowOff ? String(secCfg.flowOff).replace(/^basic:/, '') : '';
+      if (secCfg.logicId && (id === flowOnId || id === flowOffId)) {
+        const nextVal = id === flowOnId;
+        state.logic[secCfg.logicId] = {
+          ...(state.logic[secCfg.logicId] || { id: secCfg.logicId }),
           value: nextVal
         };
         renderAll();
@@ -1516,6 +1845,7 @@
       state.weather = {
         temp: Number(d.current?.temperature_2m ?? 0),
         label: cur.label,
+        icon: cur.icon,
         days: (d.daily?.time || []).map((dt, idx) => {
           const info = wmoInfo(d.daily.weather_code[idx]);
           return {
@@ -1535,10 +1865,11 @@
   async function fetchRestData() {
     if (!state.token) { renderAll(); return; }
     try {
+      const secLogicId = getLocalDashCfg().security?.logicId || '';
       const [devices, users, secVar, sysInfo] = await Promise.all([
         restApi('/api/manager/devices/device/'),
         restApi('/api/manager/users/user/').catch(() => ({})),
-        restApi('/api/manager/logic/variable/475c7aa4-a8c2-4a28-93f6-de21501d0fde').catch(() => null),
+        secLogicId ? restApi(`/api/manager/logic/variable/${secLogicId}`).catch(() => null) : Promise.resolve(null),
         restApi('/api/manager/system/').catch(() => null)
       ]);
       state.devices = devices || {};
@@ -1556,7 +1887,8 @@
         state.system = {
           cpu: cpuPct,
           mem: memPct,
-          temp: sysInfo.cpuTemperature ?? sysInfo.temperature ?? null,
+          memFree: sysInfo.freemem ? Math.round(sysInfo.freemem / (1024 * 1024)) : null,
+          temp: sysInfo.videoCoreTemperature ?? sysInfo.cpuTemperature ?? sysInfo.temperature ?? null,
           uptime: upStr,
           version: sysInfo.homeyVersion ? `v${sysInfo.homeyVersion}` : '–'
         };
@@ -1581,58 +1913,7 @@
     } catch (e) { console.error(e); renderAll(); }
   }
 
-  const ROOM_SHEETS = {
-    'Wohnzimmer': {
-      devices: [
-        { id: 'a3924bbd-4f28-44eb-9018-efb17979c88b', name: 'Licht', dim: true },
-        { id: '67b0ae4f-c4b1-4366-8833-884bafbf0e94', name: 'Stehlampe', dim: false },
-        { id: 'af8aaa38-7e5b-4287-bd9b-3815d2156f39', name: 'Led', dim: true },
-        { id: '202f8570-9eb6-497e-b208-0693e23d3fbc', name: 'LG Fernseher', dim: false },
-        { id: '344a667a-13e0-4b02-9e30-35930072a242', name: 'Anlage', dim: false },
-        { id: 'c0e03303-05b5-4999-8b06-52cae3a5c4b1', name: 'Magenta', dim: false }
-      ],
-      media: { id: '3a50dc1a-3123-4176-883b-159954fbc38f', name: 'Alexa Echo' }
-    },
-    'Arbeitszimmer': {
-      devices: [
-        { id: '119a55cd-b7b5-4534-9004-02f96ee4cf38', name: 'Wand', dim: true },
-        { id: '157bcdea-09a2-4d61-ae32-3ff001d39b56', name: 'Led', dim: true },
-        { id: 'c455a083-f644-4d76-8aa9-84d0794c6f6a', name: 'Licht', dim: true }
-      ],
-      media: { id: '15c20f96-01d6-4391-8f9f-f13c2637241e', name: 'Echo Dot' },
-      sensors: [
-        { key: '9d9716c3-21fe-48b4-b856-b34a13e47612:measure_temperature', label: 'Temperatur', fmt: 'temp' },
-        { key: '9d9716c3-21fe-48b4-b856-b34a13e47612:alarm_motion', label: 'Bewegung', map: '{"false":"Ruhig","true":"Bewegung!"}' }
-      ]
-    },
-    'Küche': {
-      devices: [
-        { id: 'f1c832ea-f19d-42ad-9dc8-688ebdfa5c39', name: 'Licht', dim: false },
-        { id: 'b2c573c2-dd53-4145-8ca0-4c969453d90f', name: 'Doppelrelais T2 - L2', dim: false }
-      ],
-      blindsId: 'd46a2735-7c3e-4a1b-b98f-ea62958bb629'
-    },
-    'Schlafzimmer': {
-      devices: [
-        { id: '743bb2da-62df-4c31-98ac-67f9a7f48f51', name: 'Licht', dim: true },
-        { id: 'fcbc6251-3563-4cd9-a529-c9342b905a78', name: 'LED', dim: true }
-      ],
-      sensors: [
-        { key: 'c9e8effa-9a01-4b9d-8710-041a056cfdba:measure_temperature', label: 'Temperatur', fmt: 'temp' },
-        { key: 'c9e8effa-9a01-4b9d-8710-041a056cfdba:alarm_motion', label: 'Bewegung', map: '{"false":"Ruhig","true":"Bewegung!"}' }
-      ]
-    },
-    'Flur': {
-      devices: [
-        { id: '972c8120-b14d-4d96-a830-66917fc967f8', name: 'Licht', dim: false }
-      ],
-      sensors: [
-        { key: '82b8f342-80e1-4645-929d-7f4110562dd5:measure_temperature', label: 'Temperatur', fmt: 'temp' },
-        { key: '82b8f342-80e1-4645-929d-7f4110562dd5:measure_humidity', label: 'Luftfeuchtigkeit', fmt: 'humid' },
-        { key: '82b8f342-80e1-4645-929d-7f4110562dd5:alarm_presence', label: 'Präsenz', map: '{"false":"Ruhig","true":"Präsenz!"}' }
-      ]
-    }
-  };
+  const ROOM_SHEETS = getLocalDashCfg().roomSheets || {};
 
   function populateRoomSheet(sheet) {
     const name = sheet.getAttribute('aria-label') || sheet.querySelector('.rs-head b')?.textContent || '';
@@ -1694,13 +1975,20 @@
   }
 
   function showView(viewId) {
-    document.querySelectorAll('.nav button[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === viewId));
+    document.querySelectorAll('.nav button[data-view]').forEach(b => {
+      const active = b.dataset.view === viewId;
+      b.classList.toggle('active', active);
+      if (active && window.innerWidth <= 768) {
+        try { b.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } catch {}
+      }
+    });
     document.querySelectorAll('.view[data-view]').forEach(v => v.classList.toggle('active', v.dataset.view === viewId));
     document.body.classList.toggle('mz-3d-active', viewId === 'v5');
     if (viewId === 'v5') {
       ensure3dLoaded();
       setTimeout(() => {
         try { frame3d?.contentWindow?.dispatchEvent(new Event('resize')); } catch {}
+        window.dispatchEvent(new Event('resize'));
       }, 60);
     }
   }
@@ -1866,7 +2154,7 @@
     const loaderEl = document.getElementById('hp-3d-loading');
     try {
       sync3dBridgeConfig();
-      const v = '20261124r';
+      const v = '20261201c';
       await loadScriptSeq('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');
       await loadScriptSeq('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js');
       await loadScriptSeq(`js/i18n.js?v=${v}`);
@@ -1875,7 +2163,7 @@
       await loadScriptSeq(`js/ha-connector.js?v=${v}`);
       await loadScriptSeq(`js/homey-api.js?v=${v}`);
       await loadScriptSeq(`js/animations-fpv.js?v=${v}`);
-      await loadScriptSeq(`local/wohnung-daniel.js?v=${v}`, true);
+      await loadScriptSeq(`local/custom.js?v=${v}`, true);
       await loadScriptSeq(`js/house-editor.js?v=${v}`);
       if (typeof window.applyTranslations === 'function') window.applyTranslations();
       sync3dBridgeConfig();
@@ -2008,7 +2296,10 @@
     const mqLight = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
     const applyTheme = (m) => {
       const resolved = m === 'auto' ? (mqLight && mqLight.matches ? 'light' : 'dark') : m;
-      document.documentElement.setAttribute('data-theme', resolved === 'light' ? 'light' : 'dark');
+      const isLight = resolved === 'light';
+      document.documentElement.setAttribute('data-theme', isLight ? 'light' : 'dark');
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.setAttribute('content', isLight ? '#e8edf5' : '#03060f');
     };
     applyTheme(curTheme);
     if (mqLight?.addEventListener) {
@@ -2090,6 +2381,27 @@
     }
 
     document.body.appendChild(bar);
+
+    // Sticky-Nav Glass-Effekt aktivieren, sobald die Nav oben an der Safe Area anliegt
+    const navEl = document.querySelector('.nav');
+    if (navEl) {
+      let ticking = false;
+      const syncStickyNav = () => {
+        ticking = false;
+        const topVal = parseFloat(getComputedStyle(navEl).top) || 0;
+        const rect = navEl.getBoundingClientRect();
+        navEl.classList.toggle('is-stuck', window.scrollY > 12 && rect.top <= topVal + 2);
+      };
+      const onScroll = () => {
+        if (!ticking) {
+          ticking = true;
+          requestAnimationFrame(syncStickyNav);
+        }
+      };
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', onScroll, { passive: true });
+      syncStickyNav();
+    }
   }
 
   initToolbarAndSaver();
@@ -2248,7 +2560,7 @@
       hasLocalHouses = Array.isArray(h) && h.length > 0;
     } catch {}
     const hasCustom = serverHouseConfigured || hasLocalHouses || (Array.isArray(window.savedHouses) && window.savedHouses.length > 0);
-    const hasPreset = typeof window.buildWohnungDaniel === 'function';
+    const hasPreset = Boolean(window.HOMEPLAN_LOCAL?.presets && Object.keys(window.HOMEPLAN_LOCAL.presets).length);
     const seen = localStorage.getItem('hp_house_wizard_seen') === '1';
     if (!hasCustom && !hasPreset && !seen) {
       wiz.hidden = false;
