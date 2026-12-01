@@ -22,6 +22,7 @@
     weather: null,
     artCache: {},
     artBlurCache: {},
+    artColorCache: {},
     mediaProg: {},
     insightsCache: {},
     todayEnergy: { loading: false, ts: 0, kwh: null },
@@ -112,7 +113,8 @@
     document.querySelectorAll('[data-status]').forEach(el => keys.add(el.dataset.status));
     document.querySelectorAll('[data-calc]').forEach(el => {
       const parts = el.dataset.calc.split('|');
-      for (let i = 1; i < parts.length; i++) {
+      const startIdx = parts[1] === 'avg' ? 2 : 1;
+      for (let i = startIdx; i < parts.length; i++) {
         const k = parts[i].replace(/^[+-]/, '');
         if (k) keys.add(k);
       }
@@ -231,15 +233,27 @@
     document.querySelectorAll('[data-calc]').forEach(el => {
       const parts = el.dataset.calc.split('|');
       const name = parts[0];
+      const isAvg = parts[1] === 'avg';
+      const startIdx = isAvg ? 2 : 1;
       let sum = 0;
-      for (let i = 1; i < parts.length; i++) {
+      let cnt = 0;
+      for (let i = startIdx; i < parts.length; i++) {
         const expr = parts[i];
         const sign = expr.startsWith('-') ? -1 : 1;
         const k = (expr.startsWith('+') || expr.startsWith('-')) ? expr.slice(1) : expr;
-        const v = Number(resolveKey(k));
-        if (Number.isFinite(v)) sum += sign * v;
+        const raw = resolveKey(k);
+        if (raw === undefined || raw === null) continue;
+        const v = Number(raw);
+        if (Number.isFinite(v)) {
+          sum += sign * v;
+          cnt++;
+        }
       }
-      state.calcs[name] = Math.round(sum);
+      if (isAvg) {
+        state.calcs[name] = cnt > 0 ? (sum / cnt) : undefined;
+      } else {
+        state.calcs[name] = Math.round(sum);
+      }
     });
   }
 
@@ -309,15 +323,17 @@
   }
 
   function updateClock() {
+    const _t = typeof window.t === 'function' ? window.t : (k, f) => f;
     const now = new Date();
     const h = now.getHours();
-    const greetText = h < 11 ? 'Guten Morgen' : h < 18 ? 'Willkommen' : 'Guten Abend';
+    const greetText = h < 11 ? _t('greet.morning', 'Guten Morgen') : h < 18 ? _t('greet.day', 'Willkommen') : _t('greet.evening', 'Guten Abend');
     document.querySelectorAll('[data-greet]').forEach(el => {
       const name = el.dataset.greet || '';
-      el.textContent = name ? `${greetText}, ${name}` : `${greetText} Zuhause`;
+      el.textContent = name ? `${greetText}, ${name}` : `${greetText} ${_t('greet.home', 'Zuhause')}`;
     });
-    const t = now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
-    const d = now.toLocaleDateString('de-DE', { weekday: 'long', day: '2-digit', month: 'long' });
+    const locale = (typeof window.getCurrentLanguage === 'function' && window.getCurrentLanguage() === 'en') ? 'en-US' : 'de-DE';
+    const t = now.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+    const d = now.toLocaleDateString(locale, { weekday: 'long', day: '2-digit', month: 'long' });
     document.querySelectorAll('[data-clock]').forEach(el => {
       const mode = el.dataset.clock;
       if (mode === 'time') el.textContent = t;
@@ -411,9 +427,13 @@
       if (tone) {
         el.style.setProperty('--c2', tone);
         el.classList.add('c2-t');
+        const m = tone.match(/--(ok|warn|bad|info)\b/);
+        if (m) el.dataset.c2Tone = m[1];
+        else delete el.dataset.c2Tone;
       } else {
         el.style.removeProperty('--c2');
         el.classList.remove('c2-t');
+        delete el.dataset.c2Tone;
       }
     });
 
@@ -995,6 +1015,8 @@
       `).join('');
     });
 
+    if (typeof window.updateSmartDashboard === 'function') window.updateSmartDashboard();
+
     async function fetchTodayEnergy() {
       if (!state.token || isBridge) return;
       const te = state.todayEnergy;
@@ -1388,6 +1410,43 @@
             ctx.drawImage(img, 0, 0, size, size);
             const imgData = ctx.getImageData(0, 0, size, size);
             const data = imgData.data;
+
+            let rSum = 0, gSum = 0, bSum = 0;
+            let crSum = 0, cgSum = 0, cbSum = 0, cWeight = 0;
+            for (let i = 0; i < data.length; i += 4) {
+              const r = data[i], g = data[i + 1], b = data[i + 2];
+              rSum += r; gSum += g; bSum += b;
+              const c = Math.max(r, g, b) - Math.min(r, g, b);
+              if (c > 24) {
+                crSum += r * c;
+                cgSum += g * c;
+                cbSum += b * c;
+                cWeight += c;
+              }
+            }
+            const n = data.length / 4;
+            const ar = rSum / n, ag = gSum / n, ab = bSum / n;
+            let fr, fg, fb;
+            if (cWeight / n > 18 && cWeight > 0) {
+              fr = (crSum / cWeight) * 0.75 + ar * 0.25;
+              fg = (cgSum / cWeight) * 0.75 + ag * 0.25;
+              fb = (cbSum / cWeight) * 0.75 + ab * 0.25;
+              const mx = Math.max(fr, fg, fb);
+              if (mx < 130) {
+                const sc = Math.min(2.2, 165 / Math.max(1, mx));
+                fr = Math.min(255, fr * sc);
+                fg = Math.min(255, fg * sc);
+                fb = Math.min(255, fb * sc);
+              }
+            } else if ((ar + ag + ab) / 3 >= 140) {
+              fr = Math.max(225, Math.min(255, ar));
+              fg = Math.max(225, Math.min(255, ag));
+              fb = Math.max(225, Math.min(255, ab));
+            } else {
+              fr = 205; fg = 215; fb = 228;
+            }
+            const glowRgb = `${Math.round(fr)}, ${Math.round(fg)}, ${Math.round(fb)}`;
+
             const tmp = new Uint8ClampedArray(data.length);
             const radius = 5;
             const win = radius * 2 + 1;
@@ -1445,15 +1504,15 @@
               data[i + 3] = 255;
             }
             ctx.putImageData(imgData, 0, 0);
-            resolve(canvas.toDataURL('image/jpeg', 0.86));
+            resolve({ url: canvas.toDataURL('image/jpeg', 0.86), rgb: glowRgb });
           } catch {
-            resolve('');
+            resolve(null);
           }
         };
-        img.onerror = () => resolve('');
+        img.onerror = () => resolve(null);
         img.src = srcUrl;
       } catch {
-        resolve('');
+        resolve(null);
       }
     });
   }
@@ -1497,8 +1556,9 @@
       const blob = await res.blob();
       const dataUrl = (await blobToDataUrl(blob)) || URL.createObjectURL(blob);
       state.artCache[cacheKey] = dataUrl;
-      const blurred = await buildBlurredArtUrl(dataUrl);
-      if (blurred) state.artBlurCache[cacheKey] = blurred;
+      const artRes = await buildBlurredArtUrl(dataUrl);
+      if (artRes?.url) state.artBlurCache[cacheKey] = artRes.url;
+      if (artRes?.rgb) state.artColorCache[cacheKey] = artRes.rgb;
       updateMediaArtwork();
       return dataUrl;
     } catch {
@@ -1559,21 +1619,33 @@
         art.className = 'mz-media-art';
         art.alt = '';
         art.addEventListener('error', () => {
+          if (art.dataset.artKey) state.artCache[art.dataset.artKey] = 'failed';
           card.classList.remove('has-art');
           art.removeAttribute('src');
+          const bgI = card.querySelector('.mz-media-bg-img');
+          if (bgI) bgI.removeAttribute('src');
         });
         head.prepend(art);
       }
 
-      if (!imgUrl || !cacheKey) {
+      const cached = cacheKey ? state.artCache[cacheKey] : null;
+      if (!imgUrl || !cacheKey || cached === 'failed') {
         card.classList.remove('has-art');
-        if (art) art.removeAttribute('src');
+        delete card.dataset.artRgb;
+        card.style.removeProperty('--mz-glow-rgb');
+        if (art && art.hasAttribute('src')) art.removeAttribute('src');
+        if (bgImg && bgImg.hasAttribute('src')) bgImg.removeAttribute('src');
         return;
       }
 
-      const cached = state.artCache[cacheKey];
       if (cached && cached !== 'loading') {
+        if (art) art.dataset.artKey = cacheKey;
         card.classList.add('has-art');
+        const artRgb = state.artColorCache[cacheKey];
+        if (artRgb) {
+          card.dataset.artRgb = artRgb;
+          card.style.setProperty('--mz-glow-rgb', artRgb);
+        }
         if (art && art.getAttribute('src') !== cached) art.src = cached;
         const blurred = state.artBlurCache[cacheKey];
         const targetBgSrc = blurred || cached;
@@ -1582,10 +1654,10 @@
           bgImg.src = targetBgSrc;
         }
       } else if (!cached) {
-        card.classList.remove('has-art');
         loadArtBlob(imgUrl, cacheKey);
       }
     });
+    if (typeof window.onMediaArtworkUpdated === 'function') window.onMediaArtworkUpdated();
   }
 
   async function setCap(devId, cap, val) {
@@ -1837,15 +1909,30 @@
 
   async function fetchWeather() {
     try {
-      const url = 'https://api.open-meteo.com/v1/forecast?latitude=51.16&longitude=10.45&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=5&timezone=auto';
+      const savedLat = parseFloat(localStorage.getItem('mz_wx_lat') || '');
+      const savedLon = parseFloat(localStorage.getItem('mz_wx_lon') || '');
+      const srvLat = parseFloat(window._serverCfgCache?.settings?.weatherLat ?? '');
+      const srvLon = parseFloat(window._serverCfgCache?.settings?.weatherLon ?? '');
+      const coords = (Number.isFinite(savedLat) && Number.isFinite(savedLon))
+        ? { lat: savedLat, lon: savedLon }
+        : (Number.isFinite(srvLat) && Number.isFinite(srvLon))
+          ? { lat: srvLat, lon: srvLon }
+          : (window.HOMEPLAN_LOCAL?.weatherCoords || { lat: 51.16, lon: 10.45 });
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${coords.lat}&longitude=${coords.lon}&current=temperature_2m,relative_humidity_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset&forecast_days=5&timezone=auto`;
       const r = await fetch(url);
       if (!r.ok) return;
       const d = await r.json();
-      const cur = wmoInfo(d.current?.weather_code ?? 2);
+      const curCode = d.current?.weather_code ?? 2;
+      const cur = wmoInfo(curCode);
       state.weather = {
         temp: Number(d.current?.temperature_2m ?? 0),
+        humidity: d.current?.relative_humidity_2m !== undefined ? Number(d.current.relative_humidity_2m) : null,
+        code: curCode,
         label: cur.label,
         icon: cur.icon,
+        sunrise: d.daily?.sunrise?.[0] || null,
+        sunset: d.daily?.sunset?.[0] || null,
+        todayMax: d.daily?.temperature_2m_max?.[0] !== undefined ? Number(d.daily.temperature_2m_max[0]) : null,
         days: (d.daily?.time || []).map((dt, idx) => {
           const info = wmoInfo(d.daily.weather_code[idx]);
           return {
@@ -1941,21 +2028,23 @@
       `;
     }).join('');
 
-    let blindsHtml = '';
-    if (cfg.blindsId) {
-      const bPct = Math.round((Number(resolveKey(`${cfg.blindsId}:windowcoverings_set`) ?? 1)) * 100);
-      blindsHtml = `
+    const blindsArr = Array.isArray(cfg.blindsList)
+      ? cfg.blindsList
+      : (cfg.blindsId ? [{ id: cfg.blindsId, name: 'Rollade Rechts' }] : []);
+    const blindsHtml = blindsArr.map(b => {
+      const bPct = Math.round((Number(resolveKey(`${b.id}:windowcoverings_set`) ?? 1)) * 100);
+      return `
         <div class="card" style="padding:12px 14px;gap:10px;">
-          <div style="font-weight:600;">🪟 Rollade Rechts (${bPct}%)</div>
-          <div class="slider-row"><input type="range" class="slider" data-device="${cfg.blindsId}" data-cap="windowcoverings_set" data-scale="0.01" data-unit="%" min="0" max="100" value="${bPct}"><span class="slider-val">${bPct}%</span></div>
-          <div class="segs" data-segfor="${cfg.blindsId}:windowcoverings_state">
+          <div style="font-weight:600;">🪟 ${b.name} (${bPct}%)</div>
+          <div class="slider-row"><input type="range" class="slider" data-device="${b.id}" data-cap="windowcoverings_set" data-scale="0.01" data-unit="%" min="0" max="100" value="${bPct}"><span class="slider-val">${bPct}%</span></div>
+          <div class="segs" data-segfor="${b.id}:windowcoverings_state">
             <button type="button" data-set="up">Hoch</button>
             <button type="button" data-set="idle">Stopp</button>
             <button type="button" data-set="down">Runter</button>
           </div>
         </div>
       `;
-    }
+    }).join('');
 
     let mediaHtml = '';
     if (cfg.media) {
@@ -2002,7 +2091,7 @@
       const targetName = gotoBtn.dataset.goto.trim();
       const match = Array.from(document.querySelectorAll('.nav button[data-view]')).find(b => {
         const baseName = (b.childNodes[0]?.textContent || b.textContent).trim();
-        return baseName === targetName || b.textContent.trim() === targetName;
+        return b.dataset.viewName === targetName || baseName === targetName || b.textContent.trim() === targetName;
       });
       if (match) showView(match.dataset.view);
       return;
@@ -2154,10 +2243,10 @@
     const loaderEl = document.getElementById('hp-3d-loading');
     try {
       sync3dBridgeConfig();
-      const v = '20261201c';
+      const v = '20261201zz';
       await loadScriptSeq('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');
       await loadScriptSeq('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js');
-      await loadScriptSeq(`js/i18n.js?v=${v}`);
+      if (typeof window.t !== 'function') await loadScriptSeq(`js/i18n.js?v=${v}`);
       await loadScriptSeq(`js/scene-core.js?v=${v}`);
       await loadScriptSeq(`js/devices-3d.js?v=${v}`);
       await loadScriptSeq(`js/ha-connector.js?v=${v}`);
@@ -2183,6 +2272,7 @@
         window.connectToHomeAssistant(true);
       }
       hp3dState = 'ready';
+      if (typeof window.initSmart3D === 'function') window.initSmart3D();
       if (loaderEl) loaderEl.classList.add('done');
       maybeShowHouseWizard();
       if (typeof window.renderRoomsFrom3D === 'function') window.renderRoomsFrom3D();
@@ -2245,7 +2335,17 @@
     localStorage.setItem('mz_homey_token', state.token);
     localStorage.setItem('mz_ha_url', state.haUrl);
     localStorage.setItem('mz_ha_token', state.haToken);
+    const wxLat = document.getElementById('mz-cfg-wx-lat')?.value.trim();
+    const wxLon = document.getElementById('mz-cfg-wx-lon')?.value.trim();
+    if (wxLat && wxLon && Number.isFinite(Number(wxLat)) && Number.isFinite(Number(wxLon))) {
+      localStorage.setItem('mz_wx_lat', String(Number(wxLat)));
+      localStorage.setItem('mz_wx_lon', String(Number(wxLon)));
+    } else {
+      localStorage.removeItem('mz_wx_lat');
+      localStorage.removeItem('mz_wx_lon');
+    }
     modal.classList.remove('open');
+    fetchWeather();
     sync3dBridgeConfig();
     fetchRestData();
     connectHomeyWebSocket();
@@ -2433,6 +2533,13 @@
       if (cfg && typeof window.renderRoomsFrom3D === 'function') {
         window._serverCfgCache = cfg;
       }
+      const latEl = document.getElementById('mz-cfg-wx-lat');
+      const lonEl = document.getElementById('mz-cfg-wx-lon');
+      const curLat = localStorage.getItem('mz_wx_lat') || cfg?.settings?.weatherLat;
+      const curLon = localStorage.getItem('mz_wx_lon') || cfg?.settings?.weatherLon;
+      if (latEl && curLat !== undefined && curLat !== null) latEl.value = curLat;
+      if (lonEl && curLon !== undefined && curLon !== null) lonEl.value = curLon;
+      fetchWeather();
     } catch {}
   }
 
@@ -2589,6 +2696,16 @@
     document.getElementById('hp-house-wizard').hidden = true;
     showView('v5');
   });
+
+  // Public Hook für Smart-Enhancements (Briefing, Lüftungs-Check, Pre-Check, 3D-Wetter/Heatmap)
+  window.MZ_DASH = {
+    state,
+    resolveKey,
+    setCap,
+    triggerFlow,
+    showView,
+    updateClock
+  };
 
   if (isBridge) {
     startBridgeRealtime();

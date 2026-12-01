@@ -200,9 +200,13 @@ function forwardProxyRequest(targetUrl, method, headers, bodyData, res) {
       proxyRes.on('data', (c) => chunks.push(c));
       proxyRes.on('end', () => {
         const respBody = Buffer.concat(chunks);
-        res.writeHead(proxyRes.statusCode || 200, {
+        const respHeaders = {
           'Content-Type': proxyRes.headers['content-type'] || 'application/json; charset=utf-8'
-        });
+        };
+        if (proxyRes.headers['mcp-session-id']) {
+          respHeaders['Mcp-Session-Id'] = proxyRes.headers['mcp-session-id'];
+        }
+        res.writeHead(proxyRes.statusCode || 200, respHeaders);
         res.end(respBody);
       });
     }
@@ -224,7 +228,8 @@ const server = http.createServer((req, res) => {
   // CORS erlauben, damit auch eine lokal geöffnete file:/// Seite Einstellungen synchronisieren kann
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, Mcp-Session-Id');
+  res.setHeader('Access-Control-Expose-Headers', 'Mcp-Session-Id');
 
   if (req.method === 'OPTIONS') {
     res.writeHead(204);

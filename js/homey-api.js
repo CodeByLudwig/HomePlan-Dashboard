@@ -954,6 +954,11 @@ const COLOR_PRESETS = [
   { name: 'Pink', hex: '#ec4899' }
 ];
 
+function openFirstBlindsCard() {
+  const b0 = Object.values(deviceObjects).find(o => o?.data?.type === 'blinds');
+  if (b0) openControlCard(b0.data.id);
+}
+
 function openControlCard(devId, clientX = null, clientY = null) {
   const obj = deviceObjects[devId];
   if (!obj) return;
@@ -968,11 +973,19 @@ function openControlCard(devId, clientX = null, clientY = null) {
   const state = Boolean(dev.on);
   const pct = Math.round((typeof obj.dim === 'number' ? obj.dim : 1.0) * 100);
   const powerBtn = document.getElementById('ctrl-power-btn');
+  const blindsActions = document.getElementById('ctrl-blinds-actions');
+  const blindsPresets = document.getElementById('ctrl-blinds-presets');
   powerBtn.classList.toggle('active', state);
   if (dev.type === 'blinds') {
+    powerBtn.style.display = 'none';
+    if (blindsActions) blindsActions.style.display = 'grid';
+    if (blindsPresets) blindsPresets.style.display = 'grid';
     document.getElementById('ctrl-status-sub').textContent = pct <= 2 ? 'ZU · 0%' : (pct >= 98 ? 'OFFEN · 100%' : `OFFEN · ${pct}%`);
     document.getElementById('ctrl-power-text').textContent = pct > 50 ? 'ROLLADE SCHLIESSEN (0%)' : 'ROLLADE ÖFFNEN (100%)';
   } else {
+    powerBtn.style.display = '';
+    if (blindsActions) blindsActions.style.display = 'none';
+    if (blindsPresets) blindsPresets.style.display = 'none';
     document.getElementById('ctrl-status-sub').textContent = state ? `AN · ${pct}%` : 'AUS';
     document.getElementById('ctrl-power-text').textContent = state ? 'GERÄT AUSSCHALTEN' : 'GERÄT EINSCHALTEN';
   }
@@ -1058,6 +1071,28 @@ function onControlDimSlider(val) {
   const minVal = (obj && obj.data && obj.data.type === 'blinds') ? 0.0 : 0.01;
   const floatVal = Math.max(minVal, Math.min(1.0, numVal / 100));
   setDeviceDim(activeControlDevId, floatVal);
+}
+
+function onControlBlindsPreset(pct) {
+  if (!activeControlDevId) return;
+  const slider = document.getElementById('ctrl-dim-slider');
+  if (slider) slider.value = pct;
+  onControlDimSlider(pct);
+}
+
+function onControlBlindsState(stateVal) {
+  if (!activeControlDevId) return;
+  const obj = deviceObjects[activeControlDevId];
+  if (!obj) return;
+  if (obj.shutterControl) {
+    obj.shutterControl.movingState = stateVal;
+    if (stateVal === 'up') obj.shutterControl.setPosition(1.0);
+    else if (stateVal === 'down') obj.shutterControl.setPosition(0.0);
+  }
+  const mapped = parseMappingTarget(deviceMapping[activeControlDevId]);
+  if (mapped && mapped.bridge === 'homey' && homeyConnected) {
+    sendHomeyCapability(mapped.rawId, 'windowcoverings_state', stateVal);
+  }
 }
 
 function onControlPresetClick(hex) {
@@ -1971,11 +2006,17 @@ function updateOverviewHud() {
   }
   updateOverviewSparkline(totalWatts);
 
-  // 3. Rollade
-  const blindsObj = deviceObjects['kueche_rollade_rechts'] || Object.values(deviceObjects).find(o => o?.data?.type === 'blinds');
+  // 3. Rolladen (generisch über alle erkannten Blinds)
+  const blindsList = Object.values(deviceObjects).filter(o => o?.data?.type === 'blinds');
   const blindsEl = document.getElementById('ov-blinds-val');
   if (blindsEl) {
-    blindsEl.textContent = blindsObj ? getStatusLabel(blindsObj.data, blindsObj.data.on) : '–';
+    if (blindsList.length > 1) {
+      const avgPct = Math.round(blindsList.reduce((acc, o) => acc + (typeof o.dim === 'number' ? o.dim : 1), 0) / blindsList.length * 100);
+      blindsEl.textContent = `${avgPct}% (${blindsList.length})`;
+    } else {
+      const b0 = blindsList[0];
+      blindsEl.textContent = b0 ? getStatusLabel(b0.data, b0.data.on) : '–';
+    }
   }
 
   // 4. Saugroboter

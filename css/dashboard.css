@@ -2109,6 +2109,7 @@ body.kiosk .card h2 .h-all { width:40px; height:40px; margin-top:-12px; margin-b
 .vac-lbl { display:flex; flex-direction:column; gap:4px; font-size:11px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.3px; }
 
 .rm2 .room-open .rm-tgs { margin-left:auto; padding-left:8px; }
+.rm2 .room-open .rm-nums + .rm-tgs { margin-left:8px; padding-left:0; }
 .rm2 .room-open .rm-tgs + .rm-lamps { margin-left:8px !important; }
 .rm2 .room-open .rm-tg { padding:3px 9px; border-radius:999px; background:rgba(148,163,184,.10); border:1px solid rgba(148,163,184,.16); gap:5px; }
 .rm2 .room-open .rm-tg-i svg.i { margin-right:0; width:14px; height:14px; }
@@ -3520,13 +3521,16 @@ html[data-theme="light"] .rm2 .rm-nums {
   transition: transform 0.14s ease, background 0.18s ease, border-color 0.18s ease;
 }
 html:not([data-theme="light"]) .rm2 .rm-on.m-on {
-  background: rgba(251, 191, 36, 0.12) !important;
-  border: 1px solid rgba(251, 191, 36, 0.28) !important;
-  color: #fbbf24 !important;
+  background: rgba(56, 189, 248, 0.12) !important;
+  border: 1px solid rgba(56, 189, 248, 0.28) !important;
+  color: #38bdf8 !important;
 }
 html:not([data-theme="light"]) .rm2 .rm-on.m-on:hover {
-  background: rgba(251, 191, 36, 0.22) !important;
-  border-color: rgba(251, 191, 36, 0.50) !important;
+  background: rgba(56, 189, 248, 0.22) !important;
+  border-color: rgba(56, 189, 248, 0.50) !important;
+}
+.rm2 .rm-on.m-on svg.i {
+  color: currentColor !important;
 }
 html[data-theme="light"] .rm2 .rm-on.m-on {
   background: #fffbeb !important;
@@ -3652,5 +3656,76 @@ html[data-theme="light"] .rm2 .rm-grid .tile.on:not(.rm-lamp) .t-ico {
   }
   .rm2 .rm-grid .tile .t-name {
     font-size: 12.5px;
+  }
+}
+
+@media (max-width: 640px) {
+  .rm2 .rm-head {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    justify-content: flex-end !important;
+    align-items: center !important;
+    row-gap: 8px !important;
+    column-gap: 6px !important;
+  }
+  .rm2 .rm-head::after {
+    content: '';
+    flex-basis: 100%;
+    height: 0;
+    order: 3;
+  }
+  .rm2 .room-open {
+    display: contents !important;
+  }
+  .rm2 .room-open .rm-ico {
+    order: 1;
+    width: 28px !important;
+    height: 28px !important;
+    margin-right: 4px !important;
+    flex: 0 0 auto !important;
+  }
+  .rm2 .room-open .rm-name {
+    order: 1;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    margin-right: auto !important;
+    font-size: 0.92rem !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  .rm2 .room-open .rm-chev {
+    display: none !important;
+  }
+  .rm2 .rm-head > .rm-on,
+  .rm2 .rm-head > .rm-off {
+    order: 2;
+    width: 30px !important;
+    height: 30px !important;
+    margin-left: 0 !important;
+    flex-shrink: 0 !important;
+  }
+  .rm2 .room-open .rm-nums,
+  .rm2 .room-open .rm-tgs,
+  .rm2 .room-open .rm-lamps.rm-cnt {
+    order: 4;
+    margin: 0 !important;
+    padding: 0 !important;
+    flex: 0 0 auto !important;
+  }
+  .rm2 .room-open .rm-nums .rm-t,
+  .rm2 .room-open .rm-tg,
+  .rm2 .room-open .rm-lamps.rm-cnt {
+    margin: 0 !important;
+    padding: 3px 8px !important;
+    font-size: 0.75rem !important;
+    line-height: 1.25 !important;
+    gap: 4px !important;
+  }
+  .rm2 .room-open .rm-tg-i svg.i,
+  .rm2 .room-open .rm-lamps.rm-cnt svg.i {
+    width: 12px !important;
+    height: 12px !important;
+    margin-right: 2px !important;
   }
 }

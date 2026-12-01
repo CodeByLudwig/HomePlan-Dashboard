@@ -133,6 +133,34 @@ for (let i = 0; i < TRAIL_COUNT; i++) {
 let trailSpawnTimer = 0;
 let trailIndex = 0;
 
+// Pulsierender LiDAR Scan-Ring & rotierender Laser-Kegel für den Roborock
+const roborockScanMat = new THREE.MeshBasicMaterial({
+  color: 0x38bdf8,
+  transparent: true,
+  opacity: 0,
+  side: THREE.DoubleSide,
+  depthWrite: false
+});
+const roborockScanRing = new THREE.Mesh(new THREE.RingGeometry(0.18, 0.23, 32), roborockScanMat);
+roborockScanRing.rotation.x = -Math.PI / 2;
+roborockScanRing.position.set(ROBOROCK_DOCK_POS.x, 0.025, ROBOROCK_DOCK_POS.z);
+roborockScanRing.visible = false;
+scene.add(roborockScanRing);
+
+const roborockSweepMat = new THREE.MeshBasicMaterial({
+  color: 0x38bdf8,
+  transparent: true,
+  opacity: 0.22,
+  side: THREE.DoubleSide,
+  depthWrite: false
+});
+const roborockSweep = new THREE.Mesh(new THREE.CircleGeometry(0.45, 16, 0, Math.PI / 5), roborockSweepMat);
+roborockSweep.rotation.x = -Math.PI / 2;
+roborockSweep.position.set(ROBOROCK_DOCK_POS.x, 0.09, ROBOROCK_DOCK_POS.z);
+roborockSweep.visible = false;
+scene.add(roborockSweep);
+let roborockScanPhase = 0;
+
 function updateRoborockPositionVisuals(x, z, rotY) {
   if (window.roborockGroup) {
     window.roborockGroup.position.set(x, 0, z);
@@ -197,12 +225,26 @@ function updateRoborockAnimation(dt) {
       const td = roborockTrailDots[i];
       if (td.age < 7.0) {
         td.age += dt;
-        td.mat.opacity = roboObj.data.on ? Math.max(0, 0.34 * (1 - td.age / 6.5)) : 0;
+        const p = Math.min(1, td.age / 6.5);
+        td.mat.opacity = roboObj.data.on ? Math.max(0, 0.34 * (1 - p)) : 0;
+        const scDot = 0.85 + 0.4 * p;
+        td.mesh.scale.set(scDot, scDot, 1);
       }
     }
   }
 
   if (roboObj.data.on) {
+    roborockScanPhase = (roborockScanPhase + dt * 1.1) % 1;
+    roborockScanRing.visible = true;
+    roborockScanRing.position.set(curX, 0.025, curZ);
+    const ringScale = 1.0 + roborockScanPhase * 2.0;
+    roborockScanRing.scale.set(ringScale, ringScale, 1);
+    roborockScanMat.color.setHex(0x38bdf8);
+    roborockScanMat.opacity = 0.45 * (1 - roborockScanPhase);
+
+    roborockSweep.visible = true;
+    roborockSweep.position.set(curX, 0.09, curZ);
+    roborockSweep.rotation.z += dt * 3.4;
     // Seitenbürste drehen lassen während er saugt/wischt
     if (window.roborockBrush) {
       window.roborockBrush.rotation.y += dt * 9.0;
@@ -243,6 +285,14 @@ function updateRoborockAnimation(dt) {
     // Wenn fertig / gestoppt: Durch die offenen Türen entlang der Wegpunkte zurück zur Ladestation fahren
     const distToDock = Math.hypot(ROBOROCK_DOCK_POS.x - curX, ROBOROCK_DOCK_POS.z - curZ);
     if (distToDock > 0.02) {
+      roborockSweep.visible = false;
+      roborockScanPhase = (roborockScanPhase + dt * 0.9) % 1;
+      roborockScanRing.visible = true;
+      roborockScanRing.position.set(curX, 0.025, curZ);
+      const retScale = 1.0 + roborockScanPhase * 1.2;
+      roborockScanRing.scale.set(retScale, retScale, 1);
+      roborockScanMat.color.setHex(0x10b981);
+      roborockScanMat.opacity = 0.30 * (1 - roborockScanPhase);
       if (roborockReturnQueue.length === 0) {
         roborockReturnQueue = buildRoborockReturnQueue(roborockWpIndex);
       }
@@ -269,6 +319,20 @@ function updateRoborockAnimation(dt) {
         roboObj.badge.innerHTML = '🤖 <span>Fährt zur Station...</span>';
       }
     } else {
+      roborockSweep.visible = false;
+      const roboId = window.HOMEPLAN_LOCAL?.smartConfig?.roborockId;
+      const mopDry = roboId && window.MZ_DASH?.resolveKey?.(`${roboId}:mop_dry_status`);
+      if (mopDry && String(mopDry).toLowerCase() === 'drying') {
+        roborockScanPhase = (roborockScanPhase + dt * 0.5) % 1;
+        roborockScanRing.visible = true;
+        roborockScanRing.position.set(ROBOROCK_DOCK_POS.x, 0.025, ROBOROCK_DOCK_POS.z);
+        const dryScale = 1.05 + Math.sin(roborockScanPhase * Math.PI * 2) * 0.15;
+        roborockScanRing.scale.set(dryScale, dryScale, 1);
+        roborockScanMat.color.setHex(0xf59e0b);
+        roborockScanMat.opacity = 0.28 + Math.sin(roborockScanPhase * Math.PI * 2) * 0.12;
+      } else {
+        roborockScanRing.visible = false;
+      }
       roborockReturnQueue = [];
       roborockWpIndex = 0;
       if (wasRoborockActive || !window._roborockDocked) {
@@ -465,6 +529,7 @@ function animate() {
   }
 
   updateRoborockAnimation(dt);
+  if (typeof window.updateSmart3D === 'function') window.updateSmart3D(dt);
   if (typeof fpvMode !== 'undefined' && fpvMode) {
     updateFPV(dt);
   } else {

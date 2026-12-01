@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mein-zuhause-v3';
+const CACHE_NAME = 'mein-zuhause-v56';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

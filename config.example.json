@@ -8,5 +8,10 @@
       "url": "",
       "token": ""
     }
+  },
+  "settings": {
+    "weatherLat": 51.16,
+    "weatherLon": 10.45,
+    "kwhPrice": 0.32
   }
 }
