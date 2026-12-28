@@ -1,5 +1,15 @@
 # Änderungen
 
+## 2.1.0
+
+### Neu
+- „Musik aussuchen“ im Medien-Tab und an jeder Musik-Kachel: Songs, Künstler und Alben suchen, auf einem Echo oder Spotify-Gerät starten und dort steuern (Pause, vor, zurück, Zufall, Wiederholen, Lautstärke).
+- Der KI-Assistent kann Musik: „Spiel Linkin Park im Wohnzimmer“, „leiser“, „nächster Song“, „mach meine Playlist an“, auch im Live-Gespräch.
+- Unter der Antwort zeigt der Assistent, was passiert ist: Musik mit Cover, Pause und Weiter, dazu geänderte Lichter und Rollläden.
+- Neuer Sperrbildschirm: große Uhr, Wetter, laufende Musik mit Steuerung und Schnellknöpfe für Licht, Rollläden, Musik, Assistent und Nacht-Check.
+- Eigene Spotify-Playlists mit Cover zum Antippen, auf Echos gestartet über Alexa; die Anzeige wartet, bis der Echo die Wiedergabe wirklich meldet.
+- Favoriten, zuletzt Gespieltes, Stimmungen, Radiosender und eigene Spotify-Playlists als Schnellstart.
+
 ## 2.0.0 – 28.12.2026
 
 ### Neu

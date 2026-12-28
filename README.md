@@ -4,7 +4,7 @@
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-WebSocket%20%26%20REST-18BCF2?logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
 [![Three.js](https://img.shields.io/badge/Three.js-r128-000000?logo=threedotjs)](https://threejs.org/)
 [![PWA Ready](https://img.shields.io/badge/PWA-Ready-5A0FC8)](https://web.dev/progressive-web-apps/)
-[![Version](https://img.shields.io/badge/Version-2.0.0-2563EB)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Version-2.1.0-2563EB)](CHANGELOG.md)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
 **HomePlan** vereint ein modernes **2D Smart-Home-Dashboard** und ein interaktives **3D-Hausmodell (Three.js + Grundriss-Editor)** in einer einzigen Web-App – **ohne `<iframe>`**, mit gemeinsamer **Homey Pro & Home Assistant Multi-Bridge**, zentralen Einstellungen, Dark/Light/Auto-Mode, Homey-Insights-Charts und iPhone-/PWA-Optimierung.
@@ -30,6 +30,7 @@
   - Einrichtungs-Wizard beim ersten Start, falls noch kein eigenes Haus angelegt wurde.
 - **Medien, Energie & Sicherheit:**
   - **Medien:** Automatische Album-Cover-Aktualisierung beim Songwechsel & Song-Fortschritt (`speaker_position`/`speaker_duration` + Laufzeit-Fallback).
+  - **Musik aussuchen:** Songs, Künstler und Alben suchen (Deezer-Katalog) und auf Echo- oder Spotify-Geräten starten, mit Favoriten, Radio und Steuerung.
   - **Energie & Insights:** *Energie heute* (Tagesverbrauch & Live-Verteilung nach Raum) sowie Verlaufscharts (`Heute`, `24h`, `7 Tage`, `30 Tage`) mit Klick-Filter pro Raum/Serie.
   - **Roborock Cloud:** Status, Start/Pause/Station/Orten, gezielte Raumreinigung, Saugkraft & Wischintensität.
   - **Sicherheit:** Aktiver Schutz-Status (*Schutz AN/AUS*), Protokoll & Alarm-Overlay.

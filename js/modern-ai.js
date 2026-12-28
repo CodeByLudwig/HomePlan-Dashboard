@@ -80,6 +80,7 @@
     };
   };
   const TOOLS = [
+    [/^music_play$/, 'Musik gestartet', 'Music started'], [/^music_control$/, 'Musik gesteuert', 'Music controlled'], [/^music_info$/, 'Musik nachgesehen', 'Music checked'],
     [/zone_set/, 'Raum schalten', 'Switch room'], [/set_capab|devices_set|set_device/, 'Gerät schalten', 'Switch device'],
     [/zones?_(list|get)|list_zones/, 'Räume abfragen', 'Read rooms'], [/devices?_(find|list|get)|list_devices|get_device/, 'Geräte abfragen', 'Read devices'],
     [/mood/, 'Stimmung setzen', 'Set mood'], [/flows?_(trigger|start|run)|start_flow/, 'Flow starten', 'Run flow'], [/flow/, 'Flows abfragen', 'Read flows'],
@@ -107,11 +108,56 @@
       if (closed) out.push(['blinds', t('Mach alle Rollläden auf', 'Open all blinds')]);
       out.push(['wind', t('Lohnt sich Lüften gerade?', 'Is it a good time to air out?')]);
     }
+    if (window.HomePlanMusic) out.splice(1, 0, ['music', t('Spiel was zum Chillen', 'Play something chilled')]);
     if (on) out.push(['power', t('Mach alle Lichter aus', 'Turn off all lights')]);
     if (ctx.roborockRooms?.length) out.push(['robot', t('Was macht der Saugroboter?', 'What is the vacuum doing?')]);
     out.push(['blinds', t('Welche Rollläden sind offen?', 'Which blinds are open?')], ['bolt', t('Was verbraucht gerade Strom?', 'What is using power?')]);
     return out.slice(0, 4);
   };
+  // Vorschau unter der Antwort: Musik-Karte und was sich an Licht und Rollläden wirklich geändert hat
+  const CARD_ROWS = 4;
+  function buildCards(msg, onGrow) {
+    const box = document.createElement('div');
+    box.className = 'n-cards';
+    const music = (msg.music || []).map(c => window.HomePlanMusic.card(c));
+    box.append(...music);
+    const rows = new Map();
+    const more = document.createElement('div');
+    more.className = 'n-card-more';
+    const row = (id, ic) => {
+      const r = document.createElement('div');
+      r.className = 'n-card';
+      r.innerHTML = `<span class="n-card-ic">${icon(ic)}</span><span class="n-card-txt"><b></b></span><em></em>`;
+      rows.set(id, r);
+      if (rows.size <= CARD_ROWS) box.append(r);
+      else { more.textContent = `+ ${rows.size - CARD_ROWS} ${t('weitere', 'more')}`; box.append(more); }
+      onGrow?.();
+      return r;
+    };
+    const set = (r, name, state, on) => { $('b', r).textContent = name; $('em', r).textContent = state; r.classList.toggle('is-on', on); };
+    box.update = () => {
+      music.forEach(m => m.update());
+      if (!msg.before) return;
+      const now = ai()?.context?.() || {};
+      // Neue Zeilen nur kurz nach dem Befehl, sonst landet auch Fremdes in der Liste
+      const fresh = Date.now() - msg.doneAt < 8000;
+      (now.lamps || []).forEach(l => {
+        const old = msg.before.lamps.find(x => x.id === l.id);
+        const diff = old && (old.on !== l.on || (l.on && old.dimPct !== l.dimPct));
+        if (!rows.has(l.id) && !(fresh && diff)) return;
+        set(rows.get(l.id) || row(l.id, 'lamp'), l.name, l.on ? (l.dimPct !== null && l.dimPct < 100 ? `${l.dimPct} %` : t('An', 'On')) : t('Aus', 'Off'), l.on);
+      });
+      (now.blinds || []).forEach(b => {
+        const old = msg.before.blinds.find(x => x.id === b.id);
+        if (!rows.has(b.id) && !(fresh && old && old.pct !== b.pct)) return;
+        set(rows.get(b.id) || row(b.id, 'blinds'), b.name, b.pct >= 99 ? t('Offen', 'Open') : b.pct <= 1 ? t('Zu', 'Closed') : `${b.pct} % ${t('offen', 'open')}`, b.pct > 1);
+      });
+    };
+    box.update();
+    return box;
+  }
+  setInterval(() => { if (!document.hidden) $$('.n-cards').forEach(c => c.update?.()); }, 700);
+
   const ORB = '<span class="n-orb" aria-hidden="true"><i></i><i></i><i></i></span>';
 
   const openAiSettings = () => {
@@ -125,6 +171,7 @@
   // ── Suche + Assistent ───────────────────────────────────────────────────
   let nextMode = '';
   const openPalette = mode => { nextMode = mode; ai()?.openPalette(); };
+  window.openAssistant = () => openPalette('ai');
 
   function setupPalette(modal) {
     if (modal.dataset.nReady) return;
@@ -261,6 +308,12 @@
           if (label) wrap.append(li(label, false));
           status.replaceWith(wrap);
         }
+        const slot = $('.mz-ai-cards', bubble);
+        const msg = slot && ai()?.message?.(Number(slot.dataset.aiCards));
+        if (msg) {
+          msg.cardsEl = msg.cardsEl || buildCards(msg, () => { if (latest) toEnd(); });
+          slot.replaceWith(msg.cardsEl);
+        }
         const foot = $('.mz-cmd-ai-acts', bubble);
         if (foot) {
           const used = $$('.mz-mcp-pill', foot);
@@ -333,6 +386,10 @@
     const status = $('#mz-live-status', modal);
     const lines = $('#mz-live-transcript', modal);
     const hint = $('#mz-live-hint', modal);
+    document.addEventListener('hp-ai-cards', e => {
+      $('.n-cards', modal)?.remove();
+      if (e.detail && !modal.hidden) lines.after(buildCards(e.detail));
+    });
     $('#mz-live-sheet', modal).insertAdjacentHTML('afterbegin', `<div class="n-live-top"><span>${t('Sprachmodus', 'Voice mode')}</span></div>`);
     $('.n-live-top', modal).append($('#mz-live-voice', modal));
     if (!modal.classList.contains('is-text')) $('.mz-live-bot-line', lines).textContent = t('Sprich einfach los. Ich höre zu und steuere dein Zuhause.', 'Just talk. I am listening and control your home.');

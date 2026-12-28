@@ -1,0 +1,36 @@
+/* Sperrbildschirm. Gehört zu js/modern-lock.js; Grundregeln stehen in index.html und css/dashboard.css. */
+html[data-ui="neu"] body .dash-saver { z-index:9000; display:flex; flex-direction:column; align-items:center; justify-content:space-between; gap:20px; overflow:hidden; overscroll-behavior:none; touch-action:manipulation; user-select:none; -webkit-user-select:none; background:radial-gradient(80% 55% at 15% 8%,rgba(37,99,235,.42),transparent 70%),radial-gradient(75% 55% at 95% 92%,rgba(147,51,234,.36),transparent 70%),linear-gradient(170deg,#081028,#04070f 70%) !important; animation:none; color:#f1f5fb !important; padding:calc(9vh + env(safe-area-inset-top,0px)) 20px calc(22px + env(safe-area-inset-bottom,0px)); --p-fg:#f1f5fb; --p-mut:#a9b7cd; }
+html[data-ui="neu"] body .dash-saver[hidden] { display:none; }
+html[data-ui="neu"] .dash-saver::after, html[data-ui="neu"] .dash-saver :is(.sv-pills,.sv-wx) { display:none; }
+html[data-ui="neu"] body.n-locked { overflow:hidden; }
+.lk-back { position:absolute; inset:-60px; background-size:cover; background-position:center; filter:blur(48px) saturate(1.3); opacity:0; transition:opacity .8s; pointer-events:none; } .lk-back.is-on { opacity:.38; }
+.lk-top, .lk-low { position:relative; width:100%; max-width:520px; display:flex; flex-direction:column; align-items:center; }
+html[data-ui="neu"] .dash-saver .sv-time { margin:0; font-size:clamp(92px,27vw,168px); font-weight:250; line-height:1; letter-spacing:-.045em; filter:none; background:linear-gradient(180deg,#fff 30%,#bcd3ff); -webkit-background-clip:text; background-clip:text; color:transparent; }
+html[data-ui="neu"] .dash-saver .sv-date { margin:10px 0 0; font-size:clamp(18px,4.8vw,24px); font-weight:550; opacity:1; color:var(--p-fg); }
+.lk-wx { display:flex; flex-wrap:wrap; justify-content:center; gap:6px 20px; margin-top:14px; font-size:15.5px; font-weight:550; color:var(--p-mut); } .lk-wx > span { display:inline-flex; align-items:center; gap:7px; } .lk-wx .n-i { width:19px; height:19px; color:#7cc0ff; }
+.lk-low { gap:14px; }
+.lk-note { display:flex; align-items:center; gap:9px; max-width:100%; min-height:38px; padding:8px 16px; border-radius:19px; background:rgba(34,197,94,.17); border:1px solid rgba(74,222,128,.32); color:#a7f3c4; font-size:14px; font-weight:600; } .lk-note[hidden] { display:none; } .lk-note .n-i { width:17px; height:17px; flex:0 0 17px; }
+.lk-note.is-alarm { background:rgba(225,29,72,.85); border-color:transparent; color:#fff; }
+.lk-music { display:flex; flex-direction:column; gap:8px; width:100%; } .lk-music:empty { display:none; }
+html[data-ui="neu"] .dash-saver .n-card.is-music { max-width:none; background:rgba(148,163,184,.17); border-color:rgba(255,255,255,.13); }
+.lk-tray { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; width:100%; animation:n-card-in .22s ease-out; } .lk-tray[hidden] { display:none; }
+html[data-ui="neu"] .lk-tray button { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; margin:0; padding:0 16px; border-radius:22px; border:1px solid rgba(255,255,255,.14); background:rgba(148,163,184,.2); color:var(--p-fg); font-size:14px; font-weight:600; } .lk-tray i { width:14px; height:14px; border-radius:50%; } .lk-tray .n-i { width:16px; height:16px; }
+.lk-keys { display:flex; justify-content:space-between; gap:4px; width:100%; }
+html[data-ui="neu"] .lk-keys button { flex:1 1 0; min-width:0; display:flex; flex-direction:column; align-items:center; gap:0; margin:0; padding:4px 0; border:0; border-radius:18px; background:none; color:var(--p-fg); box-shadow:none; transform:none; } html[data-ui="neu"] .lk-keys button[hidden] { display:none; }
+.lk-keys span { width:56px; height:56px; display:grid; place-items:center; margin-bottom:7px; border-radius:50%; background:rgba(148,163,184,.2); border:1px solid rgba(255,255,255,.12); transition:background .2s,transform .15s; } .lk-keys .n-i { width:23px; height:23px; }
+.lk-keys b { font-size:13px; font-weight:650; line-height:1.3; } .lk-keys small { font-size:12px; line-height:1.35; color:var(--p-mut); }
+.lk-keys .is-on[data-lk="light"] span { background:linear-gradient(135deg,#fbbf24,#f59e0b); color:#3b2503; } .lk-keys .is-on[data-lk="blinds"] span { background:linear-gradient(135deg,#38bdf8,#2563eb); color:#fff; } .lk-keys .is-on[data-lk="music"] span { background:linear-gradient(135deg,#db2777,#7c3aed); color:#fff; } .lk-keys [data-lk="ask"] span { background:var(--p-ai); color:#fff; }
+.lk-keys [aria-expanded="true"] span { outline:2px solid #fff; outline-offset:3px; } .lk-keys button:active span { transform:scale(.94); }
+.lk-hint { font-size:12.5px; color:var(--p-mut); opacity:.8; }
+@media (hover:hover) { .lk-keys button:hover span { filter:brightness(1.18); } html[data-ui="neu"] .lk-keys button:hover { background:none; } html[data-ui="neu"] .lk-tray button:hover { background:rgba(148,163,184,.34); } }
+
+html[data-ui="neu"][data-theme="light"] body .dash-saver { --p-fg:#0f172a; --p-mut:#46546b; color:#0f172a !important; background:radial-gradient(80% 55% at 15% 8%,rgba(96,165,250,.42),transparent 70%),radial-gradient(75% 55% at 95% 92%,rgba(192,132,252,.36),transparent 70%),linear-gradient(170deg,#f6f9ff,#e6ecf6) !important; }
+html[data-ui="neu"][data-theme="light"] .dash-saver .sv-time { background:linear-gradient(180deg,#0f172a 30%,#2563eb); -webkit-background-clip:text; background-clip:text; }
+html[data-ui="neu"][data-theme="light"] .dash-saver :is(.lk-keys span,.n-card.is-music,.lk-tray button) { border-color:rgba(15,23,42,.1); } html[data-theme="light"] .lk-keys button:not(.is-on):not([data-lk="ask"]) span, html[data-ui="neu"][data-theme="light"] .dash-saver :is(.n-card.is-music,.lk-tray button) { background:rgba(255,255,255,.72); }
+html[data-theme="light"] .lk-wx .n-i { color:#2563eb; } html[data-theme="light"] .lk-note:not(.is-alarm) { color:#166534; } html[data-theme="light"] .lk-keys [aria-expanded="true"] span { outline-color:#2563eb; } html[data-theme="light"] .lk-back.is-on { opacity:.3; }
+
+/* Tablet und PC: Uhr mittig, Knöpfe unten */
+@media (min-width:700px) and (min-height:561px) { html[data-ui="neu"] body .dash-saver { padding-top:calc(15vh + env(safe-area-inset-top,0px)); padding-bottom:calc(34px + env(safe-area-inset-bottom,0px)); } .lk-keys span { width:64px; height:64px; } .lk-keys .n-i { width:26px; height:26px; } }
+/* Handy quer: Uhr links, Rest rechts */
+@media (max-height:560px) and (orientation:landscape) { html[data-ui="neu"] body .dash-saver { flex-direction:row; align-items:center; gap:28px; padding:14px calc(26px + env(safe-area-inset-right,0px)) calc(14px + env(safe-area-inset-bottom,0px)) calc(26px + env(safe-area-inset-left,0px)); } .lk-top, .lk-low { flex:1 1 0; min-width:0; } html[data-ui="neu"] .dash-saver .sv-time { font-size:clamp(72px,14vw,120px); } }
+@media (prefers-reduced-motion:reduce) { .lk-back, .lk-keys span { transition:none; } .lk-tray { animation:none; } }

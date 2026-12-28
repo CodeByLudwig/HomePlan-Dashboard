@@ -2157,7 +2157,8 @@
       const actsHtml = acts.map((a, i) => `<button type="button" class="mz-cmd-ai-btn" data-ai-msg="${msgIdx}" data-ai-act="${i}">${btnPrefix} ${escapeAiHtml(a.label || a.type)}</button>`).join('');
       const runAllHtml = !msg.autoRan && acts.length > 1 ? `<button type="button" class="mz-cmd-ai-all" data-ai-run-all="${msgIdx}">${tr('smart.ai_run_all', '▶ Alle ausführen')}</button>` : '';
       const footerHtml = (mcpBadges || actsHtml || runAllHtml) ? `<div class="mz-cmd-ai-acts">${mcpBadges}${actsHtml}${runAllHtml}</div>` : '';
-      return `<div class="mz-ai-msg-row is-bot"><div class="mz-ai-bubble-bot">${statusHtml}${textHtml}${footerHtml}</div></div>`;
+      const cardsHtml = msg.music?.length || msg.before ? `<div class="mz-ai-cards" data-ai-cards="${msgIdx}"></div>` : '';
+      return `<div class="mz-ai-msg-row is-bot"><div class="mz-ai-bubble-bot">${statusHtml}${textHtml}${cardsHtml}${footerHtml}</div></div>`;
     }).join('');
 
     const mcpToolCount = getMcpServers()
@@ -2485,6 +2486,15 @@
       '- {"type":"theme","label":"...","theme":"dark"|"light"}',
       'Home state:', JSON.stringify(compactCtx)
     ];
+    const music = window.HomePlanMusic;
+    // Für die Vorschau unter der Antwort: Stand vorher merken, js/modern-ai.js zeigt die Unterschiede
+    const before = { lamps: ctx.lamps || [], blinds: ctx.blinds || [] };
+    let switched = false;
+    music?.takeCards();
+    document.dispatchEvent(new CustomEvent('hp-ai-cards', { detail: null }));
+    await music?.prepare();
+    const musicPrompt = music?.prompt() || [];
+    promptParts.push(...musicPrompt);
     if (opts.live) {
       promptParts.push('LIVE VOICE MODE: Answer in natural, friendly, concise spoken German (1-2 short sentences, no bullet lists, no device IDs, sound like a helpful human assistant).');
     }
@@ -2505,12 +2515,26 @@
         const cleaned = String(rawText || '').replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '').trim();
         parsed = parseSpotlightAiJson(rawText);
 
-        const toolCalls = hasMcp && Array.isArray(parsed.tool_calls) ? parsed.tool_calls.slice(0, 3) : [];
+        const toolCalls = (hasMcp || musicPrompt.length) && Array.isArray(parsed.tool_calls) ? parsed.tool_calls.slice(0, 3) : [];
         if (!toolCalls.length || round === 3) break;
 
         messages.push({ role: 'assistant', content: cleaned });
         const toolResults = [];
         for (const tc of toolCalls) {
+          if (music?.has(tc.name)) {
+            setAiVisualState('acting');
+            botMsg.status = `🔧 Musik: ${tc.name}…`;
+            renderAiChat();
+            opts.onStatus?.('acting', botMsg.status);
+            try {
+              const out = await music.call(tc.name, tc.arguments);
+              executedMcp.push(`Musik: ${tc.name}`);
+              toolResults.push({ tool: tc.name, result: out });
+            } catch (toolErr) {
+              toolResults.push({ tool: tc.name, error: toolErr?.message || 'Tool error' });
+            }
+            continue;
+          }
           const srv = mcpServers.find(s => s.id === tc.server && s.enabled !== false) || mcpServers.find(s => s.enabled !== false && s.connected);
           if (!srv) {
             toolResults.push({ tool: tc.name, error: `MCP server "${tc.server}" not found` });
@@ -2523,12 +2547,13 @@
           try {
             const out = await callMcpTool(srv, tc.name, tc.arguments || {});
             executedMcp.push(`${srv.name}: ${tc.name}`);
+            if (/set|activate|trigger|start|run|toggle/i.test(tc.name)) switched = true;
             toolResults.push({ server: srv.id, tool: tc.name, result: String(out).slice(0, 1500) });
           } catch (toolErr) {
             toolResults.push({ server: srv.id, tool: tc.name, error: toolErr?.message || 'Tool error' });
           }
         }
-        messages.push({ role: 'user', content: `MCP tool results:\n${JSON.stringify(toolResults)}` });
+        messages.push({ role: 'user', content: `Tool results:\n${JSON.stringify(toolResults)}` });
       }
 
       const answer = String(parsed?.answer || '').trim();
@@ -2536,17 +2561,23 @@
       const shouldAutoRun = actions.length > 0 && parsed?.autoRun !== false;
 
       if (shouldAutoRun) {
+        switched = true;
         setAiVisualState('acting');
         botMsg.status = '⚡ Führe Aktion aus…';
         renderAiChat();
         opts.onStatus?.('acting', botMsg.status);
         for (const act of actions) await executeAiAction(act);
-        if (typeof window.showToast === 'function') window.showToast(tr('smart.ai_done', '✨ KI-Aktion ausgeführt'));
+        // Im neuen Design zeigen die Karten unter der Antwort das Ergebnis
+        if (document.documentElement.dataset.ui !== 'neu' && typeof window.showToast === 'function') window.showToast(tr('smart.ai_done', '✨ KI-Aktion ausgeführt'));
       }
 
       botMsg.status = '';
       botMsg.text = answer || (executedMcp.length ? 'Erledigt.' : '');
       botMsg.mcpBadges = executedMcp;
+      botMsg.music = music?.takeCards() || [];
+      botMsg.before = switched ? before : null;
+      botMsg.doneAt = Date.now();
+      if (botMsg.music.length || switched) document.dispatchEvent(new CustomEvent('hp-ai-cards', { detail: botMsg }));
       botMsg.actions = actions;
       botMsg.autoRan = shouldAutoRun;
       renderAiChat();
@@ -2774,7 +2805,11 @@
     openLive: () => openLiveVoiceMode(),
     context: () => buildAiHomeContext(),
     config: () => getAiCfg(),
-    mcpServers: () => getMcpServers()
+    mcpServers: () => getMcpServers(),
+    message: i => aiChatHistory[i],
+    act: a => executeAiAction(a),
+    moods: () => (getSmartCfg().moodLights?.length ? MOOD_SCENES.map(({ id, label, grad }) => ({ id, label, grad })) : []),
+    nightCheck: () => openPreCheckModal()
   };
 
   document.addEventListener('keydown', e => {

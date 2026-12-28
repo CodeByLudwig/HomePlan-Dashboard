@@ -996,6 +996,7 @@
       const lampsTxt = lampsOn === 0 ? 'Lichter aus' : lampsOn === 1 ? '1 Licht an' : `${lampsOn} Lichter an`;
       const wattTxt = watt !== undefined ? `${Math.round(watt)} W` : '– W';
       const blindsTxt = blinds !== undefined && blinds !== null ? `Rollade ${Math.round(Number(blinds) <= 1 ? Number(blinds) * 100 : Number(blinds))}%` : 'Rollade –';
+      state.lock = { inTemp, armed: secActive, alarm: alarmTriggered, rooms: motionHits };
       const secCls = alarmTriggered ? 'warn' : (secActive ? 'ok' : '');
       const secTxt = alarmTriggered ? `Bewegung: ${motionHits.join(', ')}` : (secActive ? 'Schutz: AKTIV' : 'Schutz: AUS');
       svPills.innerHTML = `
@@ -2376,6 +2377,8 @@
 
     let swallowClick = false;
     saver.addEventListener('pointerdown', (e) => {
+      // Knöpfe auf dem Sperrbildschirm (js/modern-lock.js) bedienen, ohne ihn zu schließen
+      if (e.target.closest('button')) return;
       e.preventDefault();
       e.stopPropagation();
       saver.hidden = true;
@@ -2452,7 +2455,7 @@
     }));
 
     // Uhr-Startbildschirm / Ruhemodus
-    bar.appendChild(mkBtn('Uhr-Startbildschirm', 'clock', () => {
+    bar.appendChild(mkBtn('Sperrbildschirm', 'clock', () => {
       bar.classList.remove('open');
       updateClock();
       saver.hidden = false;
@@ -2713,6 +2716,7 @@
     state,
     resolveKey,
     setCap,
+    restApi,
     triggerFlow,
     showView,
     updateClock

@@ -84,6 +84,10 @@ Neue Popups dort mit gleicher Fläche, runder Schließen-Taste und SVG-Symbolen 
 
 3D-Haus: `css/modern-3d.css` und `js/modern-3d.js` (nur homeplan, `homeplan-3d` nutzt sie nicht). Die Logik bleibt in den 3D-Dateien. `modern-3d.js` ersetzt Emojis in der 3D-Oberfläche durch SVG-Symbole (neue Emojis in `EMOJI` eintragen), sortiert die Leiste, passt die Kamera ein (`fit`) und schiebt überlappende Schilder auseinander (`spread`). Bis 900 px Breite sind Gerätekarte, Raum saugen und Geräte & Editor Blätter von unten; dafür darf `#hp-3d-root` dort kein `backdrop-filter` haben, sonst klemmt `position:fixed` im 3D-Kasten.
 
+Sperrbildschirm: `css/modern-lock.css` und `js/modern-lock.js`, baut auf `.dash-saver` aus `js/dashboard.js` auf. Knöpfe schalten nicht direkt, Licht und Rollläden öffnen erst eine Auswahl.
+
+Musik: `css/modern-music.css` und `js/modern-music.js`. Geräte werden über die Homey-Flow-Karten gefunden (`play-music` = Echo, `play_track` = Spotify), keine IDs fest eintragen. Gesucht wird bei Deezer per JSONP in einem Rahmen mit `sandbox="allow-scripts"`, damit fremder Code nicht an das Token kommt; die Apple-Suche geht auf dem iPhone nicht. Favoriten liegen im `localStorage` (`hp_music_*`). Auf Echos immer `play-music` (Alexa) nehmen: `play_playlist` der Spotify-App startet dort nicht. Der KI-Assistent startet und steuert Musik über `window.HomePlanMusic` (`music_play`, `music_control`, `music_info`), eingebunden in `askSpotlightAI`. Ein MCP ist dafür nicht nötig; der offizielle Spotify-MCP kann keine Wiedergabe starten. Achtung: `css/3d.css` macht jeden `button` zu einer zentrierten Flex-Zeile, `display` deshalb selbst setzen.
+
 Kopfbereich: feste Mittelachse (links Begrüßung, Mitte Assistenten-Leiste `.n-askbar`, rechts Temperaturen, darunter Statusreihe). Die Leiste baut `setupTrigger` in `js/modern-ai.js`.
 Claude als KI-Anbieter: eigener Speichereintrag `hp_ai_claude` (nicht `hp_ai_cfg`), damit ältere Fassungen der Seite den Key nicht an einen anderen Anbieter schicken.
 
