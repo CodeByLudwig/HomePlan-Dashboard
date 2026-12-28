@@ -217,6 +217,7 @@
   // mode kommt vom Wetterknopf im 3D-Haus: auto, rain, snow, off
   sky.apply = (mode, heat, force) => {
     if (typeof dirLight === 'undefined') return 0;
+    if (sky.astro) mode = 'off'; // Sternansicht: freier Himmel, auch wenn es regnet
     if (houseKey !== window.windowShutters || rays.length !== (window.windowShutters || []).length || rays.some((r, i) => r.ws !== window.windowShutters[i])) {
       houseKey = window.windowShutters;
       buildRays();

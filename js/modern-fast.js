@@ -118,7 +118,7 @@
     const view = `${c.x.toFixed(3)},${c.y.toFixed(3)},${c.z.toFixed(3)},${t.x.toFixed(3)},${t.y.toFixed(3)},${t.z.toFixed(3)},${camera.fov},${camera.zoom},${cv.width},${cv.height}`;
     if (view !== cam) { cam = view; awake = Math.max(awake, now + 400); }
     const full = now < awake || (typeof fpvMode !== 'undefined' && fpvMode) || editing() || moving() || vacuum() || window.HomePlanTime?.active() || window.HomePlanPaint?.active();
-    const half = window.HomePlanSky?.falling?.() || window.HomePlanGlow?.items().length || (typeof roborockScanRing !== 'undefined' && roborockScanRing.visible) || (typeof secAlarmPulseTimer !== 'undefined' && secAlarmPulseTimer);
+    const half = window.HomePlanStars?.on || window.HomePlanSky?.falling?.() || window.HomePlanGlow?.items().length || (typeof roborockScanRing !== 'undefined' && roborockScanRing.visible) || (typeof secAlarmPulseTimer !== 'undefined' && secAlarmPulseTimer);
     const gap = now - last;
     // Bewegung bis 60 Bilder, Regen und Musiklicht 30, sonst viermal je Sekunde für alles, was sich leise ändert
     if (gap < (full ? 14 : half ? 31 : 250)) return false;

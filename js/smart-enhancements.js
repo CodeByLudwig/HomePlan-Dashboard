@@ -2829,6 +2829,12 @@
     message: i => aiChatHistory[i],
     act: a => executeAiAction(a),
     moods: () => (getSmartCfg().moodLights?.length ? MOOD_SCENES.map(({ id, label, grad }) => ({ id, label, grad })) : []),
+    // Was eine Stimmung schalten würde (für die Vorschau in js/modern-preview.js) und das echte Schalten
+    moodPlan: id => {
+      const s = MOOD_SCENES.find(x => x.id === id);
+      return s && (getSmartCfg().moodLights || []).map(l => ({ id: l.id, caps: { onoff: true, dim: s.dim }, hex: l.whiteOnly || s.mode === 'temperature' ? whiteHexFromTemp(s.temp ?? 0.5) : s.hex }));
+    },
+    moodRun: id => applyMoodScene(MOOD_SCENES.find(x => x.id === id)),
     nightCheck: () => openPreCheckModal()
   };
 

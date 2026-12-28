@@ -274,7 +274,7 @@
   };
 
   // Haus in den freien Platz über dem Feld rücken
-  const frame = open => {
+  const frame = (open, bar_ = bar) => {
     if (typeof camera === 'undefined') return;
     const w = root.clientWidth;
     const h = root.clientHeight;
@@ -282,13 +282,13 @@
       const side = w >= 900;
       if (side) {
         camera.zoom = 0.96;
-        camera.setViewOffset(w, h, Math.round(-(bar.offsetWidth + 20) / 2), 0, w, h);
+        camera.setViewOffset(w, h, Math.round(-(bar_.offsetWidth + 20) / 2), 0, w, h);
         camera.updateProjectionMatrix();
         if (typeof updateLabels === 'function') updateLabels(true);
         return;
       }
       const top = dock.offsetTop + dock.offsetHeight + 14;
-      const low = h - bar.offsetHeight - 30;
+      const low = h - bar_.offsetHeight - 30;
       camera.zoom = Math.max(0.5, Math.min(1, (low - top) / (h - top - 30) * 1.12));
       camera.setViewOffset(w, h, 0, Math.round(h / 2 - (top + low) / 2), w, h);
     } else {
@@ -356,6 +356,8 @@
   async function enter() {
     if (on) return exit();
     if (typeof deviceObjects === 'undefined' || typeof deviceMapping === 'undefined') return;
+    window.HomePlanPreview?.exit();
+    window.HomePlanStars?.exit();
     if (window.HouseEditor?.state?.active) window.HouseEditor.toggle(false);
     if (typeof fpvMode !== 'undefined' && fpvMode) window.toggleFPVMode(false);
     window.closeControlCard?.();
@@ -444,5 +446,5 @@
   }, true);
   document.addEventListener('keydown', e => { if (on && e.key === 'Escape') { e.stopImmediatePropagation(); exit(); } }, true);
   addEventListener('resize', () => { if (on) { paintTrack(); frame(true); } });
-  window.HomePlanTime = { enter, exit, active: () => on, seek: x => { T = x; setPlay(false); show(); } };
+  window.HomePlanTime = { enter, exit, active: () => on, frame, seek: x => { T = x; setPlay(false); show(); } };
 })();

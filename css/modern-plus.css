@@ -16,7 +16,7 @@
   animation: sk-drift 90s ease-in-out infinite alternate; }
 /* Das Haus steht auf dunklem Boden, der Himmel bleibt oben als Horizont sichtbar */
 .sk-ground { background: radial-gradient(58% 56% at 54% 56%, var(--gr1), var(--gr2)); -webkit-mask-image: linear-gradient(180deg, transparent 3%, rgb(0 0 0 / .75) 24%, #000 42%); mask-image: linear-gradient(180deg, transparent 3%, rgb(0 0 0 / .75) 24%, #000 42%); }
-.n3-walk .sk-ground { -webkit-mask-image: linear-gradient(180deg, transparent 46%, #000 60%); mask-image: linear-gradient(180deg, transparent 46%, #000 60%); }
+.n3-walk .sk-ground { --m: linear-gradient(180deg, transparent calc(var(--hz, 50%) - 4%), #000 calc(var(--hz, 50%) + 6%)); -webkit-mask-image: var(--m); mask-image: var(--m); }
 .sk-flash { background: #dbeafe; opacity: 0; }
 .is-storm .sk-flash { animation: sk-flash 11s infinite; }
 @keyframes sk-drift { from { transform: translateX(-9%); } to { transform: translateX(9%); } }
@@ -143,3 +143,132 @@ html[data-ui="neu"][data-theme] body #mz-cfg-modal .nw-test { display: block; wi
 .n-hand[hidden], .n-cam[hidden] { display: none; }
 .n-hand svg { width: 56px; height: 56px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 @keyframes nh-in { from { opacity: 0; scale: .86; } }
+
+/* ── Sternenhimmel und Astro-Ampel (js/modern-stars.js) ── */
+/* z-index: sonst hebt die allgemeine Regel für Canvas die Sterne über den Boden */
+html .n3-sky canvas.sk-real { position: absolute; inset: 0; z-index: auto !important; width: 100%; height: 100%; opacity: var(--stars, 0); }
+.has-stars .sk-stars { display: none; }
+html .n3-astro .n3-sky canvas.sk-real { opacity: 1; }
+.n3-astro .sk-clouds, .n3-astro .sk-ground, .n3-astro .sk-flash { display: none; }
+.n3-astro .n3-sky { display: block !important; }
+.n3-astro #canvas-container { cursor: grab; touch-action: none; }
+.n3-astro #top-overlay, .n3-astro #overview-hud, .n3-astro #hp-heatmap-legend, .n3-astro #sidebar, .n3-astro .device-badge, .n3-astro .room-label, .n3-astro #labels-container { display: none !important; }
+.as-dot { --l: #94a3b8; flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--l); box-shadow: 0 0 12px var(--l); }
+[data-light="green"] .as-dot { --l: #34d399; }
+[data-light="yellow"] .as-dot { --l: #fbbf24; }
+[data-light="red"] .as-dot { --l: #f87171; }
+.as-head { display: flex; align-items: flex-start; gap: 12px; }
+.as-head .as-dot { margin-top: 5px; }
+.as-head > div { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.as-head b { font-size: 16.5px; line-height: 1.3; font-weight: 700; }
+.as-head span { line-height: 1.4; opacity: .82; }
+.as-picks, .ty-picks { display: flex; gap: 7px; margin: 12px -16px 0; padding: 0 16px 2px; overflow-x: auto; scrollbar-width: none; }
+.as-picks::-webkit-scrollbar, .ty-picks::-webkit-scrollbar { display: none; }
+html[data-ui="neu"] #hp-3d-root :is(.as-picks,.ty-picks) button { flex: none; display: inline-flex; align-items: center; gap: 7px; min-height: 42px; padding: 0 14px; border-radius: 999px; border: 1px solid rgb(148 178 255 / .22); background: rgb(255 255 255 / .07); font-weight: 650; font-size: 13.5px; white-space: nowrap; }
+html[data-ui="neu"] #hp-3d-root :is(.as-picks,.ty-picks) button[aria-pressed="true"] { border-color: rgb(150 180 255 / .9); background: rgb(96 140 255 / .38); }
+:is(.as-picks,.ty-picks) small { font-size: 12px; font-weight: 500; opacity: .7; }
+.as-sel { display: grid; gap: 2px; min-height: 40px; align-content: center; margin: 10px 0 8px; font-size: 13.5px; line-height: 1.4; }
+.as-sel span { opacity: .82; }
+.as-row { display: flex; align-items: center; gap: 8px; margin-bottom: 9px; }
+.as-when { margin-right: auto; font-size: 20px; font-weight: 400; font-variant-numeric: tabular-nums; }
+html[data-ui="neu"] #hp-3d-root .as-row button { min-height: 38px; padding: 0 14px; border: 0; border-radius: 999px; background: rgb(255 255 255 / .08); font-size: 13px; font-weight: 650; }
+html[data-ui="neu"] #hp-3d-root .as-row button[aria-pressed="true"] { background: rgb(96 140 255 / .38); }
+html[data-ui="neu"] #hp-3d-root .as-row button[hidden] { display: none; }
+.n3-stars .tm-hint i { margin-left: 8px; }
+.n3-stars .tm-hint i:first-child { margin-left: 0; }
+.tm-hint .is-cloud { background: rgb(200 210 230 / .7); }
+.tm-hint .is-moon { background: #ffe8aa; }
+.tm-hint .is-clear { background: none; box-shadow: inset 0 0 0 2px #4ade80; }
+html[data-ui="neu"] [data-view="v0"] > .grid > .card.n-astrobox { grid-column: 1 / -1 !important; order: 1 !important; }
+html[data-ui="neu"] [data-view="v0"] > .grid > .card.n-astrobox[hidden], html[data-ui="neu"] .n-astro[hidden] { display: none; }
+.na-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+/* Bildkacheln: immer dunkel, die Schrift steht auf dem Himmel */
+html[data-ui="neu"] .n-astro { position: relative; isolation: isolate; display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; width: 100%; min-width: 0; min-height: 156px; box-sizing: border-box; margin: 0; padding: 16px 18px; overflow: hidden; border: 1px solid rgb(148 178 255 / .26); border-radius: 20px; background: linear-gradient(200deg, #1b2a63, #0c1330 58%, #080c1f); color: #f3f6ff; text-align: left; font: inherit; cursor: pointer; transition: border-color .2s; }
+.na-sky, .na-pic { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; }
+.na-pic { object-fit: cover; transition: transform .6s ease-out; animation: na-in .6s ease-out; }
+@keyframes na-in { from { opacity: 0; } }
+.n-astro::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(transparent 12%, rgb(5 8 22 / .84) 78%); }
+.na-txt { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.na-txt b { font-size: 18px; line-height: 1.25; font-weight: 700; }
+.na-txt small { font-size: 13.5px; line-height: 1.35; color: #d3dcf5; }
+.na-txt small:empty { display: none; }
+.na-txt .na-kick { display: flex; align-items: center; gap: 8px; margin-bottom: 2px; font-weight: 600; }
+.na-kick i { flex: none; width: 10px; height: 10px; }
+.na-bars { flex: none; display: flex; align-items: flex-end; gap: 7px; font-size: 12px; color: #c3cdea; font-variant-numeric: tabular-nums; }
+.na-bars em { font-style: normal; }
+.na-bars > span { display: flex; align-items: flex-end; gap: 2px; height: 42px; }
+.na-bars i { width: 4px; border-radius: 2px; background: rgb(160 180 230 / .5); }
+.na-bars .is-clear { background: #4ade80; }
+.na-prog { position: absolute; inset: auto 0 0; height: 4px; background: rgb(255 255 255 / .16); }
+.na-prog[hidden] { display: none; }
+.na-prog i { display: block; height: 100%; background: #ffd34d; transition: width .6s; }
+html[data-ui="neu"] .n-astro:focus-visible { outline: 2px solid #9cc0ff; outline-offset: 2px; }
+@media (hover: hover) { html[data-ui="neu"] .n-astro:hover { border-color: rgb(160 190 255 / .65); } .n-astro:hover .na-pic { transform: scale(1.035); } }
+@media (max-width: 900px) { html[data-ui="neu"] .n-astro { min-height: 138px; padding: 14px 15px; gap: 10px; } .na-txt b { font-size: 16.5px; } .na-bars em { display: none; } .na-bars i { width: 3px; } .na-bars > span { height: 34px; } }
+@media (prefers-reduced-motion: reduce) { .na-pic { animation: none; transition: none; } }
+
+/* ── Stimmungen anprobieren (js/modern-preview.js) ── */
+.ty-head { display: grid; gap: 3px; }
+.ty-head b { font-size: 20px; line-height: 1.25; font-weight: 700; }
+.ty-head span { opacity: .82; line-height: 1.4; }
+.ty-list { list-style: none; display: grid; gap: 7px; margin: 12px 0 0; padding: 0; max-height: 190px; overflow-y: auto; }
+.ty-list:empty { display: none; }
+.ty-list li { display: flex; align-items: center; gap: 10px; line-height: 1.3; }
+.ty-list i { flex: none; width: 12px; height: 12px; border-radius: 50%; background: rgb(148 163 184 / .45); }
+.ty-list .is-on i { background: var(--c, #ffd27a); box-shadow: 0 0 10px var(--c, #ffd27a); }
+.ty-list .is-more i { background: none; box-shadow: inset 0 0 0 2px rgb(148 178 255 / .6); }
+.ty-list b { font-weight: 600; min-width: 0; }
+.ty-list b small { margin-left: 6px; font-size: 12px; font-weight: 500; opacity: .65; }
+.ty-list span { margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ty-list .is-same { opacity: .55; }
+.ty-acts { display: flex; gap: 8px; margin-top: 13px; }
+html[data-ui="neu"] #hp-3d-root .ty-acts button { flex: 1; min-height: 46px; padding: 0 16px; border-radius: 999px; font-weight: 700; }
+html[data-ui="neu"] #hp-3d-root .ty-acts button[hidden] { display: none; }
+html[data-ui="neu"] #hp-3d-root .ty-acts [data-ty="no"] { border: 1px solid rgb(148 178 255 / .28); background: rgb(255 255 255 / .07); }
+.ty-picks button i { width: 14px; height: 14px; border-radius: 50%; }
+.n3-try.is-busy { cursor: progress; }
+.n3-try.is-busy .ty-acts, .n3-try.is-busy .ty-picks { opacity: .45; pointer-events: none; }
+/* Nur die betroffenen Geräte zeigen, sonst verdecken die Symbole das Licht */
+.n3-trying .device-badge:not(.is-try) { display: none !important; }
+.device-badge.is-try { outline: 2px solid rgb(150 190 255 / .95); outline-offset: 3px; }
+@media (max-width: 900px) {
+  .as-picks, .ty-picks { margin-inline: -14px; padding-inline: 14px; }
+  .n3-stars .tm-hint { display: none; }
+  .n3-stars .tm-track { height: 34px; }
+  .as-sel { min-height: 0; margin: 8px 0 6px; font-size: 13px; }
+  .as-picks, .ty-picks { margin-top: 9px; }
+  .ty-list { max-height: 118px; margin-top: 9px; gap: 5px; }
+}
+
+/* ── Teleskop über N.I.N.A. (js/modern-nina.js) ── */
+.as-nina { margin: 0 0 10px; padding: 10px 12px; border-radius: 16px; background: rgb(255 211 77 / .08); border: 1px solid rgb(255 211 77 / .26); font-size: 13.5px; line-height: 1.4; }
+.as-nina[hidden] { display: none; }
+.nn-top { display: flex; align-items: center; gap: 10px; }
+.nn-top > div { flex: 1; min-width: 0; }
+.nn-top b { display: block; font-weight: 650; }
+.nn-top small { display: block; font-size: 12.5px; opacity: .78; font-variant-numeric: tabular-nums; }
+.nn-top small:empty { display: none; }
+.nn-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #64748b; }
+.nn-dot.is-on { background: #ffd34d; box-shadow: 0 0 10px #ffd34d; }
+.nn-dot.is-busy { animation: tm-wait 1.2s ease-in-out infinite alternate; }
+.as-nina p { margin: 8px 0 0; }
+.nn-acts { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 9px; }
+html[data-ui="neu"] #hp-3d-root .nn-acts button { min-height: 40px; padding: 0 14px; border: 1px solid rgb(255 211 77 / .3); border-radius: 999px; background: rgb(255 255 255 / .06); font-size: 13px; font-weight: 650; }
+html[data-ui="neu"] #hp-3d-root .nn-acts .is-main { border-color: transparent; background: #ffd34d; color: #1c1503; }
+.nn-acts button:disabled { opacity: .5; }
+html[data-ui="neu"] #hp-3d-root .nn-stop { display: block; width: 100%; min-height: 52px; margin-top: 10px; border: 0; border-radius: 14px; background: #dc2626; color: #fff; font-size: 17px; font-weight: 750; }
+html[data-ui="neu"] #hp-3d-root .nn-shot { flex: none; width: 66px; height: 46px; padding: 0; border: 0; border-radius: 9px; overflow: hidden; background: #0b1024; }
+.nn-shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.nn-big { max-width: min(1200px, 94vw); padding: 14px; border: 1px solid rgb(148 178 255 / .25); border-radius: 22px; background: #0b1024; color: #f3f6ff; }
+.nn-big::backdrop { background: rgb(2 5 16 / .82); }
+.nn-big img { display: block; max-width: 100%; max-height: 74vh; margin: 0 auto; border-radius: 12px; }
+.nn-big p { margin: 10px 2px; font-size: 14px; }
+.nn-big button { width: 100%; min-height: 46px; border: 0; border-radius: 999px; background: rgb(255 255 255 / .1); color: inherit; font: 650 15px system-ui, sans-serif; cursor: pointer; }
+html[data-ui="neu"][data-theme] body #mz-cfg-modal .n-wall.n-ninacfg label.nw-row { display: block !important; }
+html[data-ui="neu"][data-theme] body #mz-cfg-modal .n-wall.n-ninacfg label.nw-row input { display: block; width: 100%; margin-top: 9px; box-sizing: border-box; }
+@media (max-width: 900px) {
+  html[data-ui="neu"] #hp-3d-root .n3-stars { max-height: 60%; overflow-y: auto; overscroll-behavior: contain; }
+  .n3-stars:has(.as-nina:not([hidden])) .as-sel > span:only-child { display: none; }
+  .nn-top small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nn-top > div { overflow: hidden; }
+}

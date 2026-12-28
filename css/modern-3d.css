@@ -222,3 +222,13 @@ html[data-ui="neu"] #hp-3d-root .n3-scrim { display:none; }
   html[data-ui="neu"][data-theme] body.n3-side #hp-3d-root #top-overlay { left:calc((100% - 400px) / 2); max-width:calc(100% - 430px) !important; }
   html[data-ui="neu"][data-theme] body.n3-side #hp-3d-root #top-overlay .dock-btn { width:44px; padding:0; } html[data-ui="neu"] body.n3-side #hp-3d-root #top-overlay .dock-btn .btn-text { display:none; }
 }
+
+/* Breite Schirme: Hauptknöpfe in der Leiste, der Rest unter „Mehr“ */
+@media (min-width:901px) and (min-height:501px), (min-width:901px) and (pointer:fine) {
+  html[data-ui="neu"][data-theme] #hp-3d-root #top-overlay .n3-more { display:inline-flex; }
+  html[data-ui="neu"][data-theme] #hp-3d-root .n3-menu { display:none; position:absolute; top:calc(100% + 8px); right:0; z-index:5; width:min(400px,calc(100vw - 48px)); box-sizing:border-box; grid-template-columns:1fr 1fr; gap:8px; padding:10px; border:1px solid var(--n3-line); border-radius:22px; background:var(--p-bg); box-shadow:0 24px 60px rgba(2,6,23,.6); }
+  html[data-ui="neu"][data-theme] #hp-3d-root .n3-menu.is-open { display:grid; }
+  html[data-ui="neu"][data-theme] #hp-3d-root #top-overlay .n3-menu .dock-btn.dock-btn { width:auto; height:48px; justify-content:flex-start; gap:11px; padding:0 14px; border-radius:15px; background:var(--p-card-hi); color:var(--p-fg); font-size:14px; }
+  html[data-ui="neu"][data-theme] #hp-3d-root #top-overlay .n3-menu .dock-btn.dock-btn:is(.active,.active-settings) { background:linear-gradient(180deg,#3b82f6,#2563eb); color:#fff; }
+  html[data-ui="neu"][data-theme] #hp-3d-root #top-overlay .n3-menu .dock-btn .btn-text.btn-text { display:block; }
+}

@@ -1,5 +1,18 @@
 # Änderungen
 
+## 2.6.0 – 29.12.2026
+
+### Neu
+- Sternenhimmel im 3D-Haus: echte Sterne, Planeten und Mond stehen so hinter dem Haus wie draußen. Mit Sternbildern, lohnenden Zielen und einer Zeitleiste der Nacht.
+- Astro-Ampel: zeigt auf der Übersicht, ob die Nacht klar wird und was gut steht.
+- Teleskop über N.I.N.A. (Plugin „Advanced API“): Blickrichtung im Sternenhimmel, laufende Sequenz, Ziele an den Bildplaner, die Sequenz oder nach Bestätigung ans Teleskop senden.
+- Astro-Zentrale: alle Aufnahmen und Messwerte jeder Nacht mit Galerie, Diagrammen, Tabellen und Live-Kurve der Nachführung.
+- Astro-Sammler (`umbrel/astro`): kleiner Dienst für ein Gerät, das immer an ist. Er holt Bilder und Werte direkt aus N.I.N.A. und hebt sie auf.
+- Stimmungen anprobieren: Das 3D-Haus zeigt eine Lichtstimmung, bevor wirklich etwas geschaltet wird.
+
+### Geändert
+- Kürzere Leiste im 3D-Haus, seltene Knöpfe stecken unter „Mehr“.
+
 ## 2.5.0 – 28.12.2026
 
 ### Neu

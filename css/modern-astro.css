@@ -1,0 +1,145 @@
+/* Astro-Zentrale (js/modern-astro.js). Immer dunkel, damit sie nachts nicht blendet. */
+dialog.az { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; color-scheme: dark; background: radial-gradient(120% 60% at 80% 0, #16224a, #0b1024 60%) #0b1024; color: #f3f6ff; font: 15px/1.45 system-ui, sans-serif; }
+.az * { box-sizing: border-box; }
+.az [hidden] { display: none !important; }
+.az header { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 10px; padding: calc(12px + env(safe-area-inset-top)) 22px 12px; background: rgb(11 16 36 / .94); border-bottom: 1px solid rgb(148 178 255 / .16); }
+.az h2 { margin: 0 8px 0 0; font-size: 21px; font-weight: 700; }
+.az h3 { margin: 0; font-size: 15.5px; font-weight: 650; }
+.az-live { flex: 1; min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 2px 9px; }
+.az-live b { font-weight: 600; }
+.az small { font-size: 13px; color: #b3bfdc; }
+html[data-ui="neu"] .az button { min-height: 44px; padding: 0 17px; border: 1px solid rgb(148 178 255 / .24); border-radius: 999px; background: rgb(255 255 255 / .06); color: inherit; font: 600 14px system-ui, sans-serif; cursor: pointer; }
+html[data-ui="neu"] .az button.is-main { border-color: transparent; background: #2563eb; color: #fff; }
+html[data-ui="neu"] .az button[aria-pressed="true"] { border-color: #6b9bff; background: rgb(59 130 246 / .34); }
+.az button:focus-visible, .az svg:focus-visible, .az summary:focus-visible { outline: 2px solid #9cc0ff; outline-offset: 2px; }
+.az-glow { position: absolute; inset: 0 0 auto; height: 760px; background: center / cover no-repeat; filter: blur(70px) saturate(1.5); opacity: .34; transition: background-image .8s; pointer-events: none; -webkit-mask-image: linear-gradient(#000 30%, transparent); mask-image: linear-gradient(#000 30%, transparent); }
+.az-body { position: relative; max-width: 1720px; margin: 0 auto; padding: 16px 24px calc(34px + env(safe-area-inset-bottom)); }
+.az-stage { display: grid; grid-template-columns: minmax(0, 1fr) 350px; gap: 20px; align-items: stretch; }
+.az figure { position: relative; margin: 0; overflow: hidden; border-radius: 26px; background: #060918; box-shadow: 0 24px 60px rgb(0 0 0 / .45); }
+html[data-ui="neu"] .az .az-pic { display: block; width: 100%; height: min(62vh, 640px); padding: 0; overflow: hidden; border: 0; border-radius: 0; background: none; cursor: zoom-in; }
+.az-pic:empty { cursor: default !important; }
+.az-pic img { width: 100%; height: 100%; object-fit: cover; display: block; animation: az-in .5s ease-out; }
+@keyframes az-in { from { opacity: 0; transform: scale(1.025); } }
+.az-cap { position: absolute; inset: auto 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 7px; padding: 56px 22px 18px; background: linear-gradient(transparent, rgb(4 7 20 / .86)); pointer-events: none; }
+.az-cap b { margin-right: 10px; font-size: 27px; line-height: 1.2; font-weight: 700; }
+.az-cap span { padding: 4px 11px; border-radius: 999px; background: rgb(10 16 38 / .72); font-size: 13.5px; font-variant-numeric: tabular-nums; }
+html[data-ui="neu"] .az .az-step { position: absolute; top: 50%; right: 14px; display: grid; place-items: center; width: 48px; height: 48px; margin-top: -24px; padding: 0; background: rgb(8 13 32 / .62); }
+html[data-ui="neu"] .az .az-step.is-prev { right: auto; left: 14px; transform: scaleX(-1); }
+.az-step svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.az-side { display: flex; flex-direction: column; gap: 14px; }
+.az-side:empty { display: none; }
+.az-side h3 { font-size: 21px; font-weight: 700; }
+.az-reel { margin-top: 14px; }
+.az-pic.is-busy img, .az-data.is-busy { opacity: .55; }
+.az-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.az-tabs:empty { display: none; }
+.az-tabs small { margin-right: 8px; }
+.az-nights { display: flex; gap: 8px; margin: 0 0 16px; padding: 3px 3px 8px; overflow-x: auto; scrollbar-width: thin; }
+.az-nights:empty { display: none; }
+html[data-ui="neu"] .az-nights button { flex: none; display: flex; align-items: center; gap: 11px; min-height: 56px; padding: 6px 16px 6px 7px; border-radius: 16px; text-align: left; white-space: nowrap; }
+.az-nights button > span { display: grid; gap: 1px; padding-left: 5px; }
+.az-nights img { width: 58px; height: 42px; object-fit: cover; border-radius: 11px; }
+.az-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.az-tiles > div, .az-charts > section, .az details { padding: 14px 16px; border: 1px solid rgb(148 178 255 / .15); border-radius: 18px; background: rgb(18 26 54 / .86); }
+.az-tiles b { display: block; font-size: 23px; line-height: 1.25; font-weight: 650; }
+.az-tiles small { display: block; line-height: 1.3; }
+.az-targets { list-style: none; display: grid; gap: 5px; margin: 0 2px; padding: 0; }
+.az-targets span { display: block; font-size: 13.5px; color: #b3bfdc; }
+.az-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 370px), 1fr)); gap: 14px; margin-top: 18px; }
+.az-charts > section { min-width: 0; }
+.az h3 small { margin-left: 8px; font-weight: 400; }
+.az-charts h3 { display: flex; flex-wrap: wrap; align-items: baseline; }
+.az h3 output { margin-left: auto; font-size: 17px; font-variant-numeric: tabular-nums; }
+.az-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 5px 0 0; font-size: 13px; color: #d5ddf2; }
+.az-legend i, .az-tip i { display: inline-block; width: 14px; height: 3px; margin-right: 7px; border-radius: 2px; vertical-align: middle; }
+.az-plot { position: relative; margin-top: 8px; min-height: 176px; }
+.az-plot svg { display: block; touch-action: pan-y; border-radius: 8px; }
+.az-plot text { fill: #a3b0d0; font: 12px system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.az-plot line { stroke: rgb(148 178 255 / .13); }
+.az-plot path { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.az-plot .az-area { stroke: none; opacity: .13; }
+.az-plot circle { stroke: #121a36; stroke-width: 2; }
+.az-cross line { stroke: rgb(214 226 255 / .6); }
+.az-cross[hidden] { display: none; }
+.az-tip { position: absolute; top: 0; z-index: 2; display: grid; gap: 2px; padding: 8px 11px; border: 1px solid rgb(148 178 255 / .3); border-radius: 11px; background: #0b1024; font-size: 13px; white-space: nowrap; pointer-events: none; }
+.az-tip b { margin-right: 7px; font-size: 14.5px; }
+.az-guide { margin-top: 18px; padding: 14px 16px; border: 1px solid rgb(148 178 255 / .15); border-radius: 18px; background: rgb(18 26 54 / .86); }
+.az-facts { display: flex; flex-wrap: wrap; gap: 6px 30px; margin: 10px 0 2px; }
+.az-facts b { font-size: 21px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.az-facts i { display: inline-block; width: 14px; height: 3px; margin-right: 8px; border-radius: 2px; vertical-align: middle; }
+.az-facts small { margin-left: 7px; }
+.az-plot .is-zero { stroke: rgb(214 226 255 / .45); }
+.az-plot .is-dither { stroke: rgb(214 226 255 / .5); stroke-dasharray: 3 5; }
+.az .is-bad { color: #fca5a5; font-weight: 650; }
+.az p.is-bad { margin: 8px 0 0; }
+.az-lists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; margin-top: 14px; }
+.az-lists [data-fold="frames"] { grid-column: 1 / -1; }
+.az-lists details:only-child, .az-lists [data-fold="values"]:last-child { grid-column: 1 / -1; }
+.az-lists details { min-width: 0; padding: 0; overflow: hidden; }
+.az summary { display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 0 18px; list-style: none; cursor: pointer; }
+.az summary::-webkit-details-marker { display: none; }
+.az summary b { font-size: 15.5px; font-weight: 650; }
+.az summary span { padding: 2px 10px; border-radius: 999px; background: rgb(96 140 255 / .2); font-size: 13px; font-variant-numeric: tabular-nums; }
+.az summary svg { width: 20px; height: 20px; margin-left: auto; fill: none; stroke: #a3b0d0; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
+.az details[open] summary svg { transform: rotate(180deg); }
+.az-scroll { max-height: 396px; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; border-top: 1px solid rgb(148 178 255 / .13); }
+.az table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }
+.az th { position: sticky; top: 0; z-index: 1; padding: 10px 12px; background: #182246; color: #b3bfdc; font-size: 13px; font-weight: 600; text-align: right; white-space: nowrap; }
+.az td { padding: 11px 12px; border-top: 1px solid rgb(148 178 255 / .08); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.az tbody tr:first-child td { border-top: 0; }
+.az th:first-child, .az td:first-child { padding-left: 18px; text-align: left; }
+.az th:last-child, .az td:last-child { padding-right: 18px; }
+.az td:first-child { white-space: normal; }
+.az td i { display: inline-block; width: 14px; height: 3px; margin-right: 10px; border-radius: 2px; vertical-align: middle; }
+.az td small { margin-left: 8px; }
+.az .is-frames :is(th, td):nth-child(2) { text-align: left; font-weight: 600; }
+.az [data-row][tabindex] { cursor: pointer; }
+.az [data-row].is-on td { background: rgb(59 130 246 / .24); }
+.az [data-row]:focus-visible { outline: 2px solid #9cc0ff; outline-offset: -2px; }
+.az td em { margin-left: 8px; padding: 2px 9px; border-radius: 999px; background: rgb(74 222 128 / .16); color: #a7f3c4; font-size: 12.5px; font-style: normal; }
+@media (hover: hover) { .az [data-row][tabindex]:hover td { background: rgb(148 178 255 / .1); } .az summary:hover { background: rgb(148 178 255 / .06); } }
+.az-events { list-style: none; margin: 0; padding: 8px 18px 12px; }
+.az-events li { position: relative; display: flex; gap: 14px; padding: 9px 0 9px 24px; }
+.az-events li::before { content: ''; position: absolute; top: 15px; left: 2px; width: 9px; height: 9px; border-radius: 50%; background: #6b9bff; }
+.az-events li + li::after { content: ''; position: absolute; top: -13px; left: 6px; width: 1px; height: 24px; background: rgb(148 178 255 / .28); }
+.az-events li.is-bad::before { background: #f87171; }
+.az-events time { min-width: 44px; color: #b3bfdc; font-weight: 400; font-variant-numeric: tabular-nums; }
+.az-msg { margin: 10px 2px 14px; }
+.az-strip { display: flex; gap: 7px; padding: 3px 3px 8px; overflow-x: auto; scrollbar-width: thin; }
+.az-strip:empty { display: none; }
+html[data-ui="neu"] .az .az-strip button { flex: none; width: 104px; height: 70px; padding: 0; overflow: hidden; border: 2px solid transparent; border-radius: 12px; background: #060918; }
+html[data-ui="neu"] .az .az-strip button[aria-pressed="true"] { border-color: #9cc0ff; }
+.az-strip img { width: 100%; height: 100%; object-fit: cover; display: block; }
+@media (max-width: 1000px) {
+  .az header { flex-wrap: wrap; padding-inline: 14px; }
+  .az h2 { flex: 1; margin: 0; font-size: 18px; white-space: nowrap; }
+  html[data-ui="neu"] .az header button { padding-inline: 13px; }
+  .az-live { order: 5; flex-basis: 100%; }
+  .az-live small { flex-basis: 100%; }
+  .az-body { display: flex; flex-direction: column; gap: 14px; padding-inline: 14px; }
+  .az-body > * { min-width: 0; margin: 0; }
+  .az-stage { display: contents; }
+  .az-side { order: 2; }
+  .az-guide { order: 3; }
+  .az-data { order: 4; }
+  .az-guide h3 small { display: block; margin: 2px 0 0; }
+  .az-lists { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 12px; }
+  .az-lists > * { grid-column: auto; }
+  .az th, .az td { padding-inline: 7px; }
+  .az th:first-child, .az td:first-child { padding-left: 14px; }
+  .az th:last-child, .az td:last-child { padding-right: 14px; }
+  .az .is-frames .is-extra { display: none; }
+  .az td em { margin-left: 5px; padding: 0; background: none; font-size: 0; }
+  .az td em::before { content: '★'; font-size: 14px; }
+  .az td i { width: 9px; margin-right: 7px; }
+  .az td small { display: block; margin-left: 16px; }
+  .az figure { border-radius: 20px; }
+  html[data-ui="neu"] .az .az-pic { height: auto; aspect-ratio: 1 / 1; max-height: 58vh; }
+  .az-cap { padding: 48px 15px 14px; }
+  .az-cap b { flex-basis: 100%; font-size: 23px; }
+  .az-cap span { padding: 3px 9px; font-size: 13px; }
+  .az-charts { margin-top: 0; gap: 12px; }
+  .az-tabs { flex-wrap: nowrap; margin-inline: -14px; padding: 3px 14px; overflow-x: auto; scrollbar-width: none; }
+  html[data-ui="neu"] .az-tabs button { flex: none; }
+}
+@media (prefers-reduced-motion: reduce) { .az summary svg { transition: none; } .az-pic img { animation: none; } .az-glow { transition: none; } }

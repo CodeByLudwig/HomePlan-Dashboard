@@ -94,7 +94,7 @@
   const dock = $('#top-overlay');
   const stage = $('#canvas-container');
 
-  // ── Leiste oben: Hauptknöpfe direkt, der Rest im Menü (auf breiten Schirmen alles offen) ──
+  // ── Leiste oben: Hauptknöpfe direkt, der Rest im Menü (css/modern-3d.css) ──
   const menu = document.createElement('div');
   menu.className = 'n3-menu';
   const more = document.createElement('button');
@@ -126,7 +126,7 @@
     dock.firstElementChild.classList.add('is-view');
     watch(dock, sortDock);
     more.addEventListener('click', () => setMenu(!menu.classList.contains('is-open')));
-    menu.addEventListener('click', e => { if (e.target.closest('#btn-settings,#btn-clean-3d')) setMenu(false); });
+    menu.addEventListener('click', e => { if (e.target.closest('#btn-settings,#btn-clean-3d,#btn-stars,#btn-preview,#btn-paint')) setMenu(false); });
     document.addEventListener('pointerdown', e => {
       if (menu.classList.contains('is-open') && !menu.contains(e.target) && !more.contains(e.target)) setMenu(false);
     });

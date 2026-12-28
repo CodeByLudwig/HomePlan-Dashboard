@@ -537,12 +537,15 @@ function animate() {
   const model = window.HomePlanModel?.on;
   if (model) {
     window.HomePlanModel.view(dt);
+  } else if (window.HomePlanStars?.on) {
+    window.HomePlanStars.view(); // Sternansicht (js/modern-stars.js)
   } else if (typeof fpvMode !== 'undefined' && fpvMode) {
     updateFPV(dt);
   } else {
     controls.update();
   }
   renderer.render(scene, camera);
+  window.HomePlanStars?.draw();
   if (!model) updateLabels();
 }
 

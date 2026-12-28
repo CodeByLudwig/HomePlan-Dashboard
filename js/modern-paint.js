@@ -292,6 +292,8 @@
     if (window.HouseEditor?.state?.active) window.HouseEditor.toggle(false);
     if (typeof fpvMode !== 'undefined' && fpvMode) window.toggleFPVMode(false);
     window.HomePlanTime?.exit();
+    window.HomePlanPreview?.exit();
+    window.HomePlanStars?.exit();
     window.closeControlCard?.();
     on = true;
     areas = window.HomePlanAreas?.rects() || [];

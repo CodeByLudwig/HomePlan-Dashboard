@@ -163,6 +163,8 @@
       return;
     }
     window.HomePlanTime?.exit();
+    window.HomePlanPreview?.exit();
+    window.HomePlanStars?.exit();
     if (typeof fpvMode !== 'undefined' && fpvMode) window.toggleFPVMode(false);
     if (window.HouseEditor?.state?.active) window.HouseEditor.toggle(false);
     window.closeControlCard?.();
