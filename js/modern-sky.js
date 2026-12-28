@@ -119,6 +119,7 @@
   const inward = ws => {
     const n = [-Math.sin(ws.angle), Math.cos(ws.angle)];
     const ray = new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0, -1, 0), 0, 3);
+    ray.layers.enableAll(); // auch zusammengefasste Teile treffen (js/modern-fast.js)
     ray.camera = camera;
     const floor = s => {
       ray.ray.origin.set(ws.cx + n[0] * s * 0.7, 2.6, ws.cz + n[1] * s * 0.7);
@@ -269,6 +270,7 @@
   };
 
   sky.tick = dt => {
+    window.HomePlanGlow?.tick(dt);
     if (!fall) return;
     const rain = kind === 'rain';
     const snow = kind === 'snow';
@@ -291,6 +293,7 @@
     });
     p.needsUpdate = true;
   };
+  sky.falling = () => kind === 'rain' || kind === 'snow';
   window.HomePlanSky = sky;
 
   // ── Einstellungen → Allgemein: Ausrichtung des Hauses ───────────────────

@@ -2255,7 +2255,7 @@
     const loaderEl = document.getElementById('hp-3d-loading');
     try {
       sync3dBridgeConfig();
-      const v = '18de68d45a';
+      const v = '79680b2950';
       await loadScriptSeq('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');
       await loadScriptSeq('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js');
       if (typeof window.t !== 'function') await loadScriptSeq(`js/i18n.js?v=${v}`);
@@ -2712,6 +2712,7 @@
   });
 
   // Public Hook für Smart-Enhancements (Briefing, Lüftungs-Check, Pre-Check, 3D-Wetter/Heatmap)
+  window.hpLoad3D = ensure3dLoaded;
   window.MZ_DASH = {
     state,
     resolveKey,
@@ -2719,7 +2720,9 @@
     restApi,
     triggerFlow,
     showView,
-    updateClock
+    updateClock,
+    // Kommen Änderungen gerade live an? Dann braucht das 3D-Haus nicht selbst abzufragen.
+    live: () => restWsAuthed && Object.keys(state.devices).length > 0
   };
 
   if (isBridge) {

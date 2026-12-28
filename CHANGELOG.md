@@ -1,6 +1,22 @@
 # Änderungen
 
-## 2.3.0
+## 2.4.0 – 28.12.2026
+
+### Neu
+- Modellhaus auf dem Sperrbildschirm: das 3D-Haus als Miniatur mit echtem Himmel, Wetter und echten Lichtern. Ziehen dreht es, Antippen fliegt hinein. Im Wandtablet-Modus an, sonst unter Einstellungen → Allgemein einschaltbar. Die Qualität passt sich dem Gerät an.
+- Licht malen im 3D-Haus: mit dem Finger durch die Zimmer wischen schaltet oder färbt das Licht, halten und hochziehen dimmt, „Rückgängig“ nimmt den letzten Wisch zurück.
+- Handzeichen: „Ausprobieren“ zeigt das Kamerabild und das erkannte Zeichen, ohne die Musik zu steuern.
+- Wo Musik läuft, liegt im 3D-Haus ein leises Licht in den Farben des Covers (abschaltbar).
+
+### Schneller
+- Das 3D-Haus zeichnet nur, wenn sich etwas ändert, und fasst unbewegte Teile zusammen. Schatten werden nur bei Bedarf neu berechnet.
+- Das 3D-Haus nutzt die Live-Daten des Dashboards, statt den Homey alle drei Sekunden abzufragen.
+- Startseite und Sperrbildschirm rechnen deutlich weniger im Hintergrund.
+
+### Behoben
+- Das Modellhaus blieb fast stehen, wenn das Fenster nicht aktiv war.
+
+## 2.3.0 – 28.12.2026
 
 ### Neu
 - Zeitreise im 3D-Haus: Lichter, Rollläden, Bewegung, Temperatur, Sonne und Wetter der letzten 1, 3 oder 7 Tage abspielen. Ein Gerät antippen zeigt dessen Verlauf und wer es geschaltet hat.

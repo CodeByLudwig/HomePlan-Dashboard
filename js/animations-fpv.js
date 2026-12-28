@@ -349,6 +349,7 @@ function updateRoborockAnimation(dt) {
 
 // Direktes Anklicken ALLER 3D-Türen & Editor-Drag-and-Drop per Raycaster ermöglichen
 const doorRaycaster = new THREE.Raycaster();
+doorRaycaster.layers.enableAll();
 const pointerDownPos = { x: 0, y: 0 };
 let editorDragging = false;
 renderer.domElement.addEventListener('pointermove', (e) => {
@@ -492,9 +493,11 @@ function updateLabels(force = false) {
 
 function animate() {
   requestAnimationFrame(animate);
-  if (document.body.classList.contains('n-locked')) return; // Sperrbildschirm liegt darüber
+  // Sperrbildschirm liegt darüber: nur weiterzeichnen, wenn er das Modellhaus zeigt (js/modern-model.js)
+  if (document.body.classList.contains('n-locked') && !window.HomePlanModel?.due?.(performance.now())) return;
   if (document.hidden) return; // Wenn Tab im Hintergrund ist: Render-Schleife pausieren (0% GPU/CPU!)
   const now = performance.now();
+  if (window.HomePlanFast && !window.HomePlanFast.due(now)) return; // nichts hat sich geändert (js/modern-fast.js)
   const dt = Math.min(0.1, (now - lastFrameTime) / 1000);
   lastFrameTime = now;
 
@@ -531,13 +534,16 @@ function animate() {
 
   updateRoborockAnimation(dt);
   if (typeof window.updateSmart3D === 'function') window.updateSmart3D(dt);
-  if (typeof fpvMode !== 'undefined' && fpvMode) {
+  const model = window.HomePlanModel?.on;
+  if (model) {
+    window.HomePlanModel.view(dt);
+  } else if (typeof fpvMode !== 'undefined' && fpvMode) {
     updateFPV(dt);
   } else {
     controls.update();
   }
   renderer.render(scene, camera);
-  updateLabels();
+  if (!model) updateLabels();
 }
 
 window.addEventListener('resize', () => {

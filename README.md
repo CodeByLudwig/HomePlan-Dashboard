@@ -4,7 +4,7 @@
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-WebSocket%20%26%20REST-18BCF2?logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
 [![Three.js](https://img.shields.io/badge/Three.js-r128-000000?logo=threedotjs)](https://threejs.org/)
 [![PWA Ready](https://img.shields.io/badge/PWA-Ready-5A0FC8)](https://web.dev/progressive-web-apps/)
-[![Version](https://img.shields.io/badge/Version-2.3.0-2563EB)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Version-2.4.0-2563EB)](CHANGELOG.md)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
 **HomePlan** vereint ein modernes **2D Smart-Home-Dashboard** und ein interaktives **3D-Hausmodell (Three.js + Grundriss-Editor)** in einer einzigen Web-App – **ohne `<iframe>`**, mit gemeinsamer **Homey Pro & Home Assistant Multi-Bridge**, zentralen Einstellungen, Dark/Light/Auto-Mode, Homey-Insights-Charts und iPhone-/PWA-Optimierung.
@@ -94,6 +94,8 @@ Mehr brauchst du nicht: Lichter, Rollläden, Fernseher, Echos und Spotify-Gerät
 Unter **Einstellungen → Allgemein → Wandtablet** sperrt sich das Dashboard nach einer Pause von selbst und wird nachts dunkel. Die Einstellung gilt nur für das jeweilige Gerät.
 
 ### Zeitreise, Flows und Ansagen
+- **Licht malen** im 3D-Haus: Pinsel antippen und durch die Zimmer wischen. Halten und hochziehen dimmt.
+- **Modellhaus** auf dem Sperrbildschirm: dein Haus als Miniatur mit echtem Wetter und echten Lichtern (*Einstellungen → Allgemein*).
 - **Zeitreise** im 3D-Haus: Regler ziehen und sehen, was in den letzten 1, 3 oder 7 Tagen los war. Homey gibt je Gerät nur die letzten 50 Ein/Aus-Wechsel heraus und speichert Rollläden nicht. Deshalb schreibt das Dashboard selbst mit, solange es offen ist (nur im Browser dieses Geräts, 14 Tage).
 - **Himmel** passend zu Sonnenstand und Wetter. Die Ausrichtung des Hauses stellst du unter Einstellungen → Allgemein ein.
 - **Flows per Satz:** Sag dem Assistenten „Wenn ich nach 22 Uhr heimkomme, mach den Flur an“. Er zeigt einen Vorschlag, angelegt wird erst nach deinem Tipp.

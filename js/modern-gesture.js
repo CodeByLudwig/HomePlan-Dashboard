@@ -91,6 +91,47 @@
     catch { tell('no', t('Hat nicht geklappt', 'That did not work')); }
   };
 
+  // ── Ausprobieren: Kamerabild und erkanntes Zeichen, ohne die Musik zu steuern ──
+  let trial = null;
+  const tryOut = () => {
+    if (trial || !stream) return;
+    const dlg = document.createElement('dialog');
+    dlg.className = 'n-try';
+    dlg.setAttribute('aria-label', t('Handzeichen ausprobieren', 'Try hand signs'));
+    dlg.innerHTML = `<div class="ty-pic"><video muted playsinline autoplay></video><i hidden></i></div>
+      <b class="ty-now" role="status"></b><div class="ty-bar"><i></i></div>
+      <ul><li data-ty="toggle">${t('Offene Hand 1 Sekunde ruhig halten', 'Hold an open hand still for 1 second')}</li><li data-ty="next">${t('Hand nach rechts bewegen', 'Move your hand to the right')}</li><li data-ty="prev">${t('Hand nach links bewegen', 'Move your hand to the left')}</li></ul>
+      <button type="button">${t('Fertig', 'Done')}</button>`;
+    document.body.append(dlg);
+    const pic = dlg.querySelector('video');
+    pic.srcObject = stream;
+    pic.play().catch(() => {});
+    const now = dlg.querySelector('.ty-now');
+    const spot = dlg.querySelector('.ty-pic i');
+    let hold = 0;
+    trial = {
+      show(m, what) {
+        const there = m.x !== null && m.x !== undefined;
+        spot.hidden = !there;
+        if (there) spot.style.left = `${m.x * 100}%`;
+        dlg.querySelector('.ty-bar i').style.width = `${openSince ? Math.min(100, (performance.now() - openSince) / 7.5) : 0}%`;
+        if (what) {
+          hold = Date.now() + 1500;
+          dlg.querySelector(`[data-ty="${what}"]`).classList.add('is-ok');
+          now.textContent = { toggle: t('Erkannt: Pause oder weiter', 'Recognised: pause or play'), next: t('Erkannt: nächster Titel', 'Recognised: next track'), prev: t('Erkannt: voriger Titel', 'Recognised: previous track') }[what];
+        }
+        dlg.classList.toggle('is-hit', Date.now() < hold);
+        if (Date.now() < hold) return;
+        now.textContent = !there ? t('Keine Hand zu sehen', 'No hand in view') : m.size < 0.09 ? t('Zu weit weg, komm näher', 'Too far away, come closer') : !armed ? t('Hand kurz aus dem Bild nehmen', 'Take your hand out of view briefly') : m.name === 'Open_Palm' ? t('Offene Hand, ruhig halten', 'Open hand, hold still') : t('Hand erkannt', 'Hand detected');
+      },
+      close() { trial = null; pic.srcObject = null; dlg.close(); dlg.remove(); }
+    };
+    trial.show({ x: null, size: 0 }, '');
+    dlg.querySelector('button').addEventListener('click', () => trial?.close());
+    dlg.addEventListener('cancel', e => { e.preventDefault(); trial?.close(); });
+    dlg.showModal();
+  };
+
   const dot = document.createElement('div');
   dot.className = 'n-cam';
   dot.hidden = true;
@@ -99,6 +140,7 @@
 
   const stop = () => {
     gen++;
+    trial?.close();
     clearInterval(timer);
     stream?.getTracks().forEach(x => x.stop());
     frame?.remove();
@@ -143,7 +185,7 @@
     const m = e.data || {};
     if (m.hp === 'ready') { ready = true; status = t('Bereit. Zeig deine offene Hand.', 'Ready. Show your open hand.'); draw(); }
     if (m.hp === 'fail') { stop(); status = t('Die Erkennung lässt sich nicht laden. Ist Internet da?', 'Recognition could not be loaded. Is there internet?'); draw(); }
-    if (m.hp === 'hand') { waiting = 0; const what = read(m, performance.now()); if (what) act(what); }
+    if (m.hp === 'hand') { waiting = 0; const what = read(m, performance.now()); if (trial) trial.show(m, what); else if (what) act(what); }
   });
 
   const after = document.querySelector('#mz-cfg-panel-optik > .n-say') || document.querySelector('#mz-cfg-panel-optik > .section');
@@ -152,14 +194,16 @@
   function draw() {
     box.innerHTML = `<div class="section-title"><span>${t('Handzeichen (nur dieses Gerät)', 'Hand signs (this device only)')}</span></div>
       <label class="nw-row"><span><b>${t('Musik mit der Hand steuern', 'Control music by hand')}</b><small>${t('Offene Hand: Pause oder weiter. Hand zur Seite: nächster oder voriger Titel. Das Kamerabild verlässt das Gerät nicht.', 'Open hand: pause or play. Move hand sideways: next or previous track. The camera image never leaves the device.')}</small></span><input type="checkbox" role="switch"${on ? ' checked' : ''}></label>
-      ${on && status ? `<div class="nw-note" role="status">${status}</div>` : ''}`;
+      ${on && status ? `<div class="nw-note" role="status">${status}</div>` : ''}
+      ${on && ready ? `<button type="button" class="nm-show" data-hand="try">${t('Ausprobieren', 'Try it')}</button>` : ''}`;
   }
   if (after) { draw(); after.after(box); }
+  box.addEventListener('click', e => { if (e.target.closest('[data-hand="try"]')) tryOut(); });
   box.addEventListener('change', () => {
     on = box.querySelector('input').checked;
     try { localStorage.setItem('hp_gesture', on ? '1' : '0'); } catch {}
     if (on) start(); else { stop(); status = ''; draw(); }
   });
   if (on) setTimeout(start, 6000);
-  window.HomePlanHand = { read, state: () => ({ on, ready, status }) };
+  window.HomePlanHand = { read, tryOut, trial: () => trial, state: () => ({ on, ready, status }) };
 })();

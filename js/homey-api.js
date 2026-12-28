@@ -1372,6 +1372,9 @@ function evaluateHomeyDevice(hDev, dev3d) {
 }
 
 async function sendHomeyCapability(homeyId, capability, value) {
+  // Neuen Wert gleich merken, damit das Haus nicht kurz auf den alten zurückspringt
+  const known = homeyRawDevicesById?.[homeyId]?.capabilitiesObj?.[capability];
+  if (known && /^(onoff|dim|light_|windowcoverings_set)/.test(capability)) known.value = value;
   const res = await fetch(`${homeyBaseUrl}/api/manager/devices/device/${homeyId}/capability/${capability}`, {
     method: 'PUT',
     headers: {
@@ -1811,13 +1814,23 @@ function scheduleNextHomeyPoll(delay = 3000) {
     } finally {
       pollInProgress = false;
       const anyShutterMoving = Array.isArray(window.windowShutters) && window.windowShutters.some(ws => ws.movingState === 'up' || ws.movingState === 'down');
-      scheduleNextHomeyPoll(anyShutterMoving ? 1000 : 3000);
+      scheduleNextHomeyPoll(anyShutterMoving || dashIsLive() ? 1000 : 3000);
     }
   }, delay);
 }
 
+// Das Dashboard bekommt Änderungen live. Das 3D-Haus nimmt sie von dort und fragt nur zur Sicherheit ab und zu selbst.
+let lastFullSync = 0;
+let lastSecuritySync = 0;
+const dashIsLive = () => Boolean(window.MZ_DASH?.live?.());
+
 async function syncFromHomeyOnce() {
   if (!homeyConnected || document.hidden) return;
+  if (dashIsLive() && Date.now() - lastFullSync < 20000) {
+    applyHomeyDevices(window.MZ_DASH.state.devices);
+    if (Date.now() - lastSecuritySync > 5000) fetchSecurityState();
+    return;
+  }
   try {
     const res = await fetch(`${homeyBaseUrl}/api/manager/devices/device/?_t=${Date.now()}`, {
       cache: 'no-store',
@@ -1825,6 +1838,8 @@ async function syncFromHomeyOnce() {
     });
     if (!res.ok) return;
     const data = await res.json();
+    lastFullSync = Date.now();
+    if (dashIsLive()) window.MZ_DASH.state.devices = data;
     applyHomeyDevices(data);
     fetchSecurityState();
   } catch (e) {}
@@ -2199,6 +2214,7 @@ async function fetchSecurityState() {
   const secCfg = getSecurityConfig();
   const logicId = secCfg.logicId;
   if (!logicId || !homeyConnected || !homeyBaseUrl || !homeyToken) return;
+  lastSecuritySync = Date.now();
   try {
     const res = await fetch(`${homeyBaseUrl}/api/manager/logic/variable/${logicId}?_t=${Date.now()}`, {
       cache: 'no-store',
