@@ -83,17 +83,6 @@
     return (b * gamma) / (a - gamma);
   }
 
-  function formatCloseTime(sunsetIso) {
-    if (!sunsetIso) return '22:00';
-    const d = new Date(sunsetIso);
-    if (isNaN(d.getTime())) return '22:00';
-    const plus60 = new Date(d.getTime() + 60 * 60000);
-    const cap = new Date(d);
-    cap.setHours(22, 0, 0, 0);
-    const target = plus60 > cap ? cap : plus60;
-    return `${String(target.getHours()).padStart(2, '0')}:${String(target.getMinutes()).padStart(2, '0')}`;
-  }
-
   function buildBriefingText() {
     const sc = getSmartCfg();
     const roboId = sc.roborockId;
@@ -107,21 +96,9 @@
       if (mopDry && String(mopDry).toLowerCase() === 'drying') return { icon: '🤖', text: tr('smart.brief_mop_drying', 'Roborock: Mopp wird aktuell an der Station getrocknet.'), tone: 'info' };
     }
 
-    const w = dash()?.state?.weather;
-    const now = new Date();
-    const hm = now.getHours() * 60 + now.getMinutes();
-
-    if (w && typeof w.todayMax === 'number' && w.todayMax >= 24 && hm < 12 * 60 + 30) {
-      return { icon: '☀️', text: tr('smart.brief_heat', 'Heute bis {temp} °C erwartet – Hitzeschutz fährt um 12:30 Uhr auf 25 %.', { temp: Math.round(w.todayMax) }), tone: 'info' };
-    }
-
-    if (w && w.sunset && Array.isArray(sc.blindsDevices) && sc.blindsDevices.length) {
-      const closeStr = formatCloseTime(w.sunset);
-      const [ch, cm] = closeStr.split(':').map(Number);
-      if (hm < ch * 60 + cm) {
-        return { icon: '🪟', text: tr('smart.brief_blinds_close', 'Rollläden schließen heute automatisch um {time} Uhr (Sonnenuntergang + 60 Min.).', { time: closeStr }), tone: 'ok' };
-      }
-    }
+    // Nächste Fahrt der Rollläden, live aus den Homey-Flows (js/modern-blinds.js)
+    const blindsText = window.HomePlanBlinds?.text();
+    if (blindsText) return { icon: '🪟', text: blindsText, tone: 'ok' };
 
     const lamps = sc.lampDevices || [];
     const lampsOn = lamps.filter(l => Boolean(getVal(`${l.id}:onoff`))).length;
@@ -195,6 +172,8 @@
     if (txtEl) txtEl.textContent = info.text;
     return bar;
   }
+
+  document.addEventListener('hp-blinds', () => { if (document.getElementById('mz-briefing-bar')) ensureBriefingBar(); });
 
   function ensureVentCard() {
     const sc = getSmartCfg();
@@ -2189,7 +2168,7 @@
       const actsHtml = acts.map((a, i) => `<button type="button" class="mz-cmd-ai-btn" data-ai-msg="${msgIdx}" data-ai-act="${i}">${btnPrefix} ${escapeAiHtml(a.label || a.type)}</button>`).join('');
       const runAllHtml = !msg.autoRan && acts.length > 1 ? `<button type="button" class="mz-cmd-ai-all" data-ai-run-all="${msgIdx}">${tr('smart.ai_run_all', '▶ Alle ausführen')}</button>` : '';
       const footerHtml = (mcpBadges || actsHtml || runAllHtml) ? `<div class="mz-cmd-ai-acts">${mcpBadges}${actsHtml}${runAllHtml}</div>` : '';
-      const cardsHtml = msg.music?.length || msg.before ? `<div class="mz-ai-cards" data-ai-cards="${msgIdx}"></div>` : '';
+      const cardsHtml = msg.music?.length || msg.flows?.length || msg.before ? `<div class="mz-ai-cards" data-ai-cards="${msgIdx}"></div>` : '';
       return `<div class="mz-ai-msg-row is-bot"><div class="mz-ai-bubble-bot">${statusHtml}${textHtml}${cardsHtml}${footerHtml}</div></div>`;
     }).join('');
 
@@ -2525,8 +2504,14 @@
     music?.takeCards();
     document.dispatchEvent(new CustomEvent('hp-ai-cards', { detail: null }));
     await music?.prepare();
-    const musicPrompt = music?.prompt() || [];
+    const flows = window.HomePlanFlows;
+    flows?.takeCards();
+    await flows?.prepare();
+    // Werkzeuge, die das Dashboard selbst mitbringt: Musik und Flow-Vorschläge
+    const musicPrompt = [...(music?.prompt() || []), ...(flows?.prompt() || [])];
     promptParts.push(...musicPrompt);
+    const blindsPlan = window.HomePlanBlinds?.text();
+    if (blindsPlan) promptParts.push(`Next automatic blinds movement (from the Homey flows): ${blindsPlan}`);
     if (opts.live) {
       promptParts.push('LIVE VOICE MODE: Answer in natural, friendly, concise spoken German (1-2 short sentences, no bullet lists, no device IDs, sound like a helpful human assistant).');
     }
@@ -2553,14 +2538,16 @@
         messages.push({ role: 'assistant', content: cleaned });
         const toolResults = [];
         for (const tc of toolCalls) {
-          if (music?.has(tc.name)) {
+          const own = [music, flows].find(x => x?.has(tc.name));
+          if (own) {
+            const ownName = own === music ? 'Musik' : 'Flow';
             setAiVisualState('acting');
-            botMsg.status = `🔧 Musik: ${tc.name}…`;
+            botMsg.status = `🔧 ${ownName}: ${tc.name}…`;
             renderAiChat();
             opts.onStatus?.('acting', botMsg.status);
             try {
-              const out = await music.call(tc.name, tc.arguments);
-              executedMcp.push(`Musik: ${tc.name}`);
+              const out = await own.call(tc.name, tc.arguments);
+              executedMcp.push(`${ownName}: ${tc.name}`);
               toolResults.push({ tool: tc.name, result: out });
             } catch (toolErr) {
               toolResults.push({ tool: tc.name, error: toolErr?.message || 'Tool error' });
@@ -2607,9 +2594,10 @@
       botMsg.text = answer || (executedMcp.length ? 'Erledigt.' : '');
       botMsg.mcpBadges = executedMcp;
       botMsg.music = music?.takeCards() || [];
+      botMsg.flows = flows?.takeCards() || [];
       botMsg.before = switched ? before : null;
       botMsg.doneAt = Date.now();
-      if (botMsg.music.length || switched) document.dispatchEvent(new CustomEvent('hp-ai-cards', { detail: botMsg }));
+      if (botMsg.music.length || botMsg.flows.length || switched) document.dispatchEvent(new CustomEvent('hp-ai-cards', { detail: botMsg }));
       botMsg.actions = actions;
       botMsg.autoRan = shouldAutoRun;
       renderAiChat();
@@ -4050,6 +4038,12 @@
 
   function applySunAndBeams(force = false) {
     if (typeof dirLight === 'undefined' || typeof ambientLight === 'undefined') return;
+    // Neues Design: echter Sonnenstand und Wetter aus js/modern-sky.js
+    if (window.HomePlanSky) {
+      smart3d.sunBeams.forEach(b => { b.mesh.visible = false; });
+      try { window.HomePlanSky.apply(smart3d.weatherMode, smart3d.heatmapMode !== 'off', force); } catch (e) { console.error('Himmel:', e); }
+      return;
+    }
     const sun = getSunState(new Date());
     const wx = getWeatherKind();
     smart3d.sunFactor = sun.sunFactor;
@@ -4164,7 +4158,7 @@
   }
 
   function syncWeatherVisual() {
-    if (!smart3d.weatherPoints) return;
+    if (!smart3d.weatherPoints || window.HomePlanSky) return;
     const view5 = document.querySelector('.view[data-view="v5"]');
     const is3dVisible = !view5 || view5.classList.contains('active');
     const eff = is3dVisible ? resolveEffectiveWeather() : 'none';
@@ -4462,6 +4456,7 @@
       applySunAndBeams(false);
     }
 
+    if (window.HomePlanSky) return window.HomePlanSky.tick(dt);
     syncWeatherVisual();
     if (smart3d.activeWeatherType === 'none' || !smart3d.weatherPoints || !smart3d.weatherPoints.visible) {
       return;

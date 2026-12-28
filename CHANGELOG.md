@@ -1,6 +1,18 @@
 # Änderungen
 
-## 2.2.0
+## 2.3.0
+
+### Neu
+- Zeitreise im 3D-Haus: Lichter, Rollläden, Bewegung, Temperatur, Sonne und Wetter der letzten 1, 3 oder 7 Tage abspielen. Ein Gerät antippen zeigt dessen Verlauf und wer es geschaltet hat.
+- Das Dashboard schreibt den Verlauf selbst mit (14 Tage, nur auf dem Gerät), weil Homey nur 50 Wechsel je Gerät herausgibt.
+- Echter Sonnenstand im 3D-Haus: Tageslicht, Abendrot, Sterne, Wolken, Regen, Schnee und Gewitter, Sonnenflecken durch die Fenster je nach Rollladen.
+- Der KI-Assistent entwirft Homey-Flows aus einem Satz. Angelegt wird erst nach Bestätigung.
+- Gewohnheiten: schlägt einen Flow vor, wenn Lichter fast täglich zur gleichen Zeit von Hand geschaltet werden.
+- Ansagen über einen Echo: Regen, guten Morgen, vergessenes Licht (standardmäßig aus).
+- Die Meldung zu den Rollläden kommt jetzt direkt aus den Homey-Flows: nächste Fahrt hoch oder runter, auch für morgen, an Feiertagen und nach dem Aufwachen.
+- Handzeichen für die Musik über die Kamera (standardmäßig aus, braucht https).
+
+## 2.2.0 – 28.12.2026
 
 ### Neu
 - Wandtablet-Modus unter Einstellungen → Allgemein: sperrt nach einer Pause von selbst, wird nachts dunkel und lädt sich einmal pro Nacht frisch. Gilt nur für das jeweilige Gerät.

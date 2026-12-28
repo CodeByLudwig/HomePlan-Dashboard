@@ -83,7 +83,7 @@
     [/^music_play$/, 'Musik gestartet', 'Music started'], [/^music_control$/, 'Musik gesteuert', 'Music controlled'], [/^music_info$/, 'Musik nachgesehen', 'Music checked'],
     [/zone_set/, 'Raum schalten', 'Switch room'], [/set_capab|devices_set|set_device/, 'Gerät schalten', 'Switch device'],
     [/zones?_(list|get)|list_zones/, 'Räume abfragen', 'Read rooms'], [/devices?_(find|list|get)|list_devices|get_device/, 'Geräte abfragen', 'Read devices'],
-    [/mood/, 'Stimmung setzen', 'Set mood'], [/flows?_(trigger|start|run)|start_flow/, 'Flow starten', 'Run flow'], [/flow/, 'Flows abfragen', 'Read flows'],
+    [/mood/, 'Stimmung setzen', 'Set mood'], [/flows?_(trigger|start|run)|start_flow/, 'Flow starten', 'Run flow'], [/flow_draft/, 'Flow entworfen', 'Flow drafted'], [/flow/, 'Flows abfragen', 'Read flows'],
     [/insight|log/, 'Verlauf lesen', 'Read history'], [/weather/, 'Wetter abfragen', 'Read weather']
   ];
   const toolName = raw => {
@@ -120,7 +120,7 @@
     const box = document.createElement('div');
     box.className = 'n-cards';
     const music = (msg.music || []).map(c => window.HomePlanMusic.card(c));
-    box.append(...music);
+    box.append(...music, ...(msg.flows || []).map(f => window.HomePlanFlows.card(f)));
     const rows = new Map();
     const more = document.createElement('div');
     more.className = 'n-card-more';
