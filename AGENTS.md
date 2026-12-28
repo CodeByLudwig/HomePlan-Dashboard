@@ -66,6 +66,8 @@ Fällt GitHub oder der Umbrel aus: `python release.py --direkt` lädt alles selb
 
 Keinen GitHub-Runner im Heimnetz einrichten: Das Repo ist öffentlich.
 
+Die Nummer in den Einstellungen und in der Fußzeile von `index.html` setzt `release.py` selbst.
+
 Meldet es fremde Änderungen auf dem Server, erst mit dem Nutzer klären und nicht einfach `--force` nehmen.
 
 Hintergrund: Ziel ist der Homey Micro Web Server per FTP (Port 5081, anonym, aktiver Modus), die IP kommt aus `config.json`. **Live ist das Hauptverzeichnis `/`**; der Standardwert `/homeplan` in `deploy.py` ist nicht die Live-Version, deshalb `deploy.py` nicht direkt benutzen. Andere Ordner auf dem Server nicht anfassen und **`homeplan-3d` nie ins Hauptverzeichnis laden**, das überschreibt das Dashboard.

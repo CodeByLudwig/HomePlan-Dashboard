@@ -104,7 +104,11 @@ def verified_files(tag):
         raise Rejected("Name im Tag passt nicht zur Version")
     p = git("-c", "gpg.format=ssh", "-c", f"gpg.ssh.allowedSignersFile={path('allowed_signers')}", "verify-tag", ref, check=False)
     if p.returncode:
-        raise Rejected("keine gültige Unterschrift")
+        why = p.stderr.decode(errors="replace").strip()
+        # Klappt schon die Prüfung selbst nicht, später erneut versuchen statt die Version für immer abzulehnen
+        if "No user exists" in why or "cannot run" in why:
+            raise OSError(f"Unterschrift nicht prüfbar: {why}")
+        raise Rejected(f"keine gültige Unterschrift ({why})")
     if json.loads(git("show", f"{ref}:package.json").stdout.decode("utf-8-sig"))["version"] != tag[1:]:
         raise Rejected("package.json nennt eine andere Version")
     files = {}

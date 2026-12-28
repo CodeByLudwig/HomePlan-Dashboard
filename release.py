@@ -103,6 +103,9 @@ def versioned():
     index_new, n = re.subn(rb"(id=\"hp-version\"[^>]*>Version )[\d.]+", rb"\g<1>" + app_version(ROOT).encode(), index_old)
     if n != 1:
         stop(f"Versionsanzeige hp-version in index.html {n}x statt 1x gefunden.")
+    index_new, n = re.subn(rb"(class=\"footer\">HomePlan v)[\d.]+", rb"\g<1>" + app_version(ROOT).encode(), index_new)
+    if n != 1:
+        stop(f"Versionsanzeige in der Fußzeile von index.html {n}x statt 1x gefunden.")
     index = re.sub(rb"((?:css|js|local)/[\w.-]+\.(?:css|js))\?v=[\w-]+", ref, index_new)
     out = {"js/dashboard.js": (dash_old, dash), "index.html": (index_old, index)}
     return {rel: new for rel, (old, new) in out.items() if old != new}

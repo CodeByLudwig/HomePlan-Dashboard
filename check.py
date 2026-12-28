@@ -70,6 +70,8 @@ def problems(tag=None):
     index = read("index.html")
     if f">Version {v}<".encode() not in index:
         out.append(f"index.html zeigt nicht Version {v}")
+    if f">HomePlan v{v} ".encode() not in index:
+        out.append(f"Fußzeile in index.html zeigt nicht Version {v}")
     for ref, old in re.findall(rb"((?:css|js)/[\w.-]+\.(?:css|js))\?v=([\w-]+)", index):
         rel = ref.decode()
         if not os.path.isfile(os.path.join(ROOT, rel)):

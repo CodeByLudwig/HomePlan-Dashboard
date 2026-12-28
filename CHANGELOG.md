@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.4.2 – 28.12.2026
+
+### Behoben
+- Die Fußzeile zeigt jetzt immer die aktuelle Version.
+- Der Umbrel-Dienst prüft Unterschriften auch im Container richtig.
+
 ## 2.4.1 – 28.12.2026
 
 ### Geändert
