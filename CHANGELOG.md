@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.4.1 – 28.12.2026
+
+### Geändert
+- Veröffentlicht wird jetzt über GitHub: Jede Version wird dort geprüft, und ein kleiner Dienst auf dem Umbrel lädt sie auf den Homey. Er nimmt nur unterschriebene Versionen.
+- Neu für die Entwicklung: `preview.py` lädt den Arbeitsstand in den Testordner und zeigt den Testlink.
+
 ## 2.4.0 – 28.12.2026
 
 ### Neu

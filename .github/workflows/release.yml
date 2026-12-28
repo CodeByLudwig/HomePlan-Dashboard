@@ -1,0 +1,46 @@
+# Prüft jeden Push. Kommt ein Versions-Tag (vX.Y.Z), wird daraus nach bestandener Prüfung eine fertige Version.
+# Diese holt sich der Dienst in umbrel/ selbst ab. GitHub hat keinen Zugang zum Heimnetz.
+name: Prüfen und veröffentlichen
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Code, Versionen und Geheimnisse prüfen
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: python3 check.py ${TAG:+--tag "$TAG"}
+
+  veroeffentlichen:
+    needs: pruefen
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Version anlegen
+        env:
+          TAG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git merge-base --is-ancestor HEAD origin/main || { echo "Der Tag liegt nicht auf main"; exit 1; }
+          python3 check.py --notes > /tmp/notes.md
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --title "HomePlan ${TAG#v}" --notes-file /tmp/notes.md

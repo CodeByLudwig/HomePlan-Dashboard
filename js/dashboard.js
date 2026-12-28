@@ -2255,7 +2255,7 @@
     const loaderEl = document.getElementById('hp-3d-loading');
     try {
       sync3dBridgeConfig();
-      const v = '79680b2950';
+      const v = '986e6e997c';
       await loadScriptSeq('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');
       await loadScriptSeq('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js');
       if (typeof window.t !== 'function') await loadScriptSeq(`js/i18n.js?v=${v}`);

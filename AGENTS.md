@@ -17,8 +17,9 @@ Smart-Home-Dashboard (2D) und 3D-Haus in einer Web-App, ohne Build-Schritt. Spra
 
 1. Hier in `homeplan` ändern.
 2. Lokal im Browser testen: 2D-Ansicht und `?view=3d`.
-3. Ist das 3D-Haus betroffen: `python sync-3d.py`, danach `homeplan-3d` kurz testen.
-4. Veröffentlichen mit `release.py` (siehe unten), **nur wenn der Nutzer darum bittet**. Das Skript pusht in die GitHub-Repos beider Projekte.
+3. `python preview.py` lädt den Stand in den Testordner `/neu` und zeigt den Testlink. Den Link dem Nutzer geben.
+4. Ist das 3D-Haus betroffen: `python sync-3d.py`, danach `homeplan-3d` kurz testen.
+5. Veröffentlichen mit `release.py` (siehe unten), **nur wenn der Nutzer darum bittet**. Das Skript pusht in die GitHub-Repos beider Projekte.
 
 ## Wo steht was
 
@@ -51,16 +52,19 @@ python release.py --dry-run          # zeigt nur, was passieren würde
 python release.py -m "Beschreibung"  # Release mit Rückfrage
 ```
 
-Weitere Optionen: `--yes` (ohne Rückfrage), `--no-github`, `--no-homey`, `--force`. Der Nutzer kann auch `Release.bat` doppelklicken.
+Weitere Optionen: `--yes` (ohne Rückfrage), `--no-github`, `--no-homey`, `--force`, `--direkt`. Der Nutzer kann auch `Release.bat` doppelklicken.
 
-Das Skript erledigt der Reihe nach:
-1. Prüfungen: JavaScript-Syntax, keine Tokens in Git, Branch `main`, GitHub nicht neuer als lokal.
-2. Cache-Versionen (`?v=` in `index.html` und `v` in `js/dashboard.js`) aus dem Dateiinhalt setzen. Nicht von Hand pflegen.
-3. `sync-3d.py` ausführen.
-4. Geänderte Dateien auf den Homey laden und durch Zurücklesen prüfen. Alte Fassungen liegen in `.release/backups/`.
-5. Beide Repos committen und nach GitHub pushen, mit allen offenen Änderungen darin.
+So kommt eine Version live:
+1. Nummer in `package.json` erhöhen und `CHANGELOG.md` ergänzen. Ohne neue Nummer bricht `release.py` ab, wenn sich Live-Dateien geändert haben.
+2. `release.py` prüft (auch über `check.py`), setzt Cache-Versionen (`?v=` und `v` in `js/dashboard.js`, nicht von Hand pflegen), führt `sync-3d.py` aus, lädt nur Privates (`config.json`, `local/`) selbst auf den Homey, committet und pusht beide Repos mit allen offenen Änderungen und legt den unterschriebenen Tag `vX.Y.Z` an (Schlüssel `~/.ssh/homeplan_sign`, nur auf dem PC des Nutzers).
+3. GitHub Actions (`.github/workflows/release.yml`) führt `check.py` aus und legt danach das Release an.
+4. Der Dienst `umbrel/updater.py` auf dem Umbrel (`~/homeplan-update`) sieht alle 5 Minuten nach, prüft die Unterschrift, sichert den alten Stand und lädt die Version auf den Homey. `release.py` wartet, bis sie live ist.
 
-Versionen: Nummer nur in `package.json` erhöhen und `CHANGELOG.md` ergänzen. `release.py` trägt sie in die Einstellungen (`#hp-version` in `index.html`) ein und legt auf GitHub den Tag `vX.Y.Z` an.
+Auf dem Umbrel in `~/homeplan-update/data`: `log.txt` ansehen, `touch jetzt` = sofort nachsehen, `touch zurueck` = vorherigen Stand wiederherstellen. Änderungen an `umbrel/` wirken erst, wenn der Nutzer die Dateien dort erneuert und `sudo bash einrichten.sh` ausführt; das ist Absicht, damit GitHub den Dienst nicht verändern kann.
+
+Fällt GitHub oder der Umbrel aus: `python release.py --direkt` lädt alles selbst hoch, Sicherungen liegen dann in `.release/backups/`.
+
+Keinen GitHub-Runner im Heimnetz einrichten: Das Repo ist öffentlich.
 
 Meldet es fremde Änderungen auf dem Server, erst mit dem Nutzer klären und nicht einfach `--force` nehmen.
 

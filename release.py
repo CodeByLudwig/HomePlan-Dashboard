@@ -1,4 +1,5 @@
-"""Release: homeplan auf den Homey laden, homeplan-3d abgleichen, beides nach GitHub pushen.
+"""Release: homeplan-3d abgleichen und beides nach GitHub pushen. Von dort geht die Version von selbst live:
+GitHub prüft sie (.github/workflows/release.yml), der Dienst auf dem Umbrel (umbrel/) lädt sie auf den Homey.
 
   python release.py --dry-run      nur zeigen, was passieren würde
   python release.py                Release mit Rückfrage
@@ -6,9 +7,11 @@
   python release.py --yes          ohne Rückfrage
   python release.py --no-github    nur Homey und Abgleich
   python release.py --no-homey     nur Abgleich und GitHub
+  python release.py --direkt       alles selbst auf den Homey laden (falls GitHub oder der Umbrel ausfällt)
   python release.py --force        auch hochladen, wenn der Server fremde Änderungen hat
 
-Erst wird alles geprüft, dann hochgeladen, dann committet und gepusht.
+Privates (config.json, local/) lädt dieses Skript immer selbst hoch, es kommt nie auf GitHub.
+Für eine neue Live-Version muss die Nummer in package.json höher sein. Der Tag wird mit SIGN_KEY unterschrieben.
 Überschriebene Serverdateien liegen danach in .release/backups/.
 """
 import argparse
@@ -21,7 +24,9 @@ import os
 import re
 import subprocess
 import sys
+import time
 
+import check
 import deploy
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -30,6 +35,9 @@ STATE_DIR = os.path.join(ROOT, ".release")
 STATE = os.path.join(STATE_DIR, "state.json")
 PORT = int(os.environ.get("HOMEY_FTP_PORT", "5081"))
 REMOTE = "/" + os.environ.get("HOMEY_REMOTE_DIR", "").strip("/")  # live ist das Hauptverzeichnis
+
+# Nur Versionen mit dieser Unterschrift lädt der Umbrel auf den Homey
+SIGN_KEY = os.environ.get("HOMEPLAN_SIGN_KEY", os.path.join(os.path.expanduser("~"), ".ssh", "homeplan_sign"))
 
 # Dateien, die dashboard.js beim Öffnen der 3D-Ansicht mit der Konstante v nachlädt
 LAZY_3D = [
@@ -80,7 +88,7 @@ def app_version(repo):
 def versioned():
     """Cache-Versionen aus dem Dateiinhalt ableiten; gibt die geänderten Dateien zurück."""
     dash_old = read(ROOT, "js/dashboard.js")
-    ver3d = md5(b"".join(read(ROOT, rel) for rel in LAZY_3D))[:10]
+    ver3d = check.digest(b"".join(read(ROOT, rel) for rel in LAZY_3D))
     dash, n = re.subn(rb"const v = '[\w-]+';", f"const v = '{ver3d}';".encode(), dash_old)
     if n != 1:
         stop(f"Versionskonstante v in js/dashboard.js {n}x statt 1x gefunden.")
@@ -90,7 +98,7 @@ def versioned():
     def ref(m):
         rel = m.group(1).decode()
         data = dash if rel == "js/dashboard.js" else read(ROOT, rel)
-        return f"{rel}?v={md5(data)[:10]}".encode()
+        return f"{rel}?v={check.digest(data)}".encode()
 
     index_new, n = re.subn(rb"(id=\"hp-version\"[^>]*>Version )[\d.]+", rb"\g<1>" + app_version(ROOT).encode(), index_old)
     if n != 1:
@@ -231,9 +239,37 @@ def publish(repo, message):
     tag = f"v{app_version(repo)}"
     if not git(repo, "ls-remote", "--tags", "origin", f"refs/tags/{tag}").stdout.strip():
         if git(repo, "rev-parse", "-q", "--verify", f"refs/tags/{tag}", check=False).returncode:
-            git(repo, "tag", "-a", tag, "-m", f"{name} {tag}")
+            git(repo, "-c", "gpg.format=ssh", "-c", f"user.signingkey={SIGN_KEY}", "tag", "-s", tag, "-m", f"{name} {tag}")
         git(repo, "push", "origin", tag)
         print(f"  {name}: Version {tag} markiert")
+
+
+def private(rel):
+    return rel == "config.json" or rel.startswith("local/")
+
+
+def needs_new_version(versions):
+    """Geänderte Live-Dateien, obwohl es die Versionsnummer auf GitHub schon gibt."""
+    tag = f"v{app_version(ROOT)}"
+    if not git(ROOT, "ls-remote", "--tags", "origin", f"refs/tags/{tag}").stdout.strip():
+        return []
+    git(ROOT, "fetch", "origin", "tag", tag, check=False)
+    changed = set(git(ROOT, "diff", "--name-only", "-z", tag).stdout.split("\0")) | set(pending_files(ROOT)) | set(versions)
+    return sorted(changed & {rel for rel in deploy.collect_files(ROOT) if not private(rel)})
+
+
+def wait_live():
+    want = read(ROOT, "index.html").replace(b"\r\n", b"\n")
+    end = time.time() + 900
+    while time.time() < end:
+        ftp = connect()
+        now = download(ftp, "index.html") or b""
+        ftp.close()
+        if now.replace(b"\r\n", b"\n") == want:
+            print(f"  Version {app_version(ROOT)} ist live.")
+            return
+        time.sleep(20)
+    stop("Die neue Version ist nach 15 Minuten noch nicht live. Prüfung auf GitHub (Actions) und data/log.txt auf dem Umbrel ansehen.")
 
 
 def main():
@@ -246,6 +282,7 @@ def main():
     ap.add_argument("--no-homey", action="store_true")
     ap.add_argument("--no-github", action="store_true")
     ap.add_argument("--force", action="store_true")
+    ap.add_argument("--direkt", action="store_true")
     a = ap.parse_args()
     repos = [ROOT, P3D]
 
@@ -255,9 +292,17 @@ def main():
         for repo in repos:
             check_repo(repo)
             check_secrets(repo)
+    if not a.no_github and not os.path.isfile(SIGN_KEY):
+        stop(f"Schlüssel zum Unterschreiben fehlt: {SIGN_KEY}")
     sync = [sys.executable, "-X", "utf8", os.path.join(ROOT, "sync-3d.py")]
     sync_plan = run(sync + ["--check"]).stdout.strip()
     versions = versioned()
+    if not a.no_github:
+        same = needs_new_version(versions)
+        if same:
+            stop(f"Version {app_version(ROOT)} gibt es schon. Nummer in package.json erhöhen und CHANGELOG.md ergänzen. Geändert: " + ", ".join(same))
+        if not check.notes():
+            stop(f"CHANGELOG.md hat keinen Abschnitt für {app_version(ROOT)}.")
     print("  in Ordnung")
 
     plan, live, ftp, state = {}, {}, None, load_state()
@@ -266,6 +311,8 @@ def main():
         ftp = connect()
         foreign = []
         for rel in deploy.collect_files(ROOT):
+            if not a.direkt and not private(rel):
+                continue
             local = versions.get(rel) or read(ROOT, rel)
             live[rel] = download(ftp, rel)
             if live[rel] == local:
@@ -283,7 +330,7 @@ def main():
     print("  Cache-Versionen: " + (", ".join(versions) or "aktuell"))
     print("  homeplan-3d: " + sync_plan.replace("\n", "\n               "))
     if not a.no_homey:
-        print(f"  Homey ({REMOTE}): " + (", ".join(plan) or "aktuell"))
+        print(f"  Direkt auf den Homey ({REMOTE}): " + (", ".join(plan) or "nichts"))
     if not a.no_github:
         for repo in repos:
             extra = list(versions) if repo == ROOT else []
@@ -305,6 +352,9 @@ def main():
     if not a.no_github:
         for repo in repos:
             check_secrets(repo)
+        found = check.problems()
+        if found:
+            stop("- " + "\n- ".join(found))
 
     if not a.no_homey:
         step("Auf den Homey laden")
@@ -320,6 +370,9 @@ def main():
         step("Nach GitHub pushen")
         for repo in repos:
             publish(repo, a.message)
+        if not a.no_homey:
+            step("Warten, bis die Version live ist")
+            wait_live()
     print("\nRelease fertig.")
 
 

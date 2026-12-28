@@ -62,7 +62,10 @@ homeplan/
 ├── server.js             # Optionaler Node.js Server (/api/config, /api/proxy, /api/bootstrap.js)
 ├── deploy.py             # FTP-Deploy-Script für Homey Micro Web Server
 ├── sync-3d.py            # Überträgt den 3D-Teil nach ../homeplan-3d (--check = nur anzeigen)
-├── release.py            # Release: Homey-Upload, 3D-Abgleich und GitHub-Push (oder Release.bat)
+├── release.py            # Release: 3D-Abgleich, unterschriebener Tag und GitHub-Push (oder Release.bat)
+├── preview.py            # Arbeitsstand in den Testordner /neu laden
+├── check.py              # Prüfung vor jeder Version (lokal und in GitHub Actions)
+├── umbrel/               # Optionaler Dienst: lädt neue Versionen von GitHub auf den Homey
 ├── CHANGELOG.md          # Änderungen je Version
 ├── config.example.json   # Vorlage für Multi-Bridge config.json
 ├── manifest.webmanifest  # PWA-Manifest
@@ -79,6 +82,8 @@ $env:HOMEY_HOST = "192.168.x.x"
 $env:HOMEY_REMOTE_DIR = "/homeplan"
 python deploy.py
 ```
+
+**Automatisch aktualisieren (optional):** Der Dienst in `umbrel/` läuft auf jedem Linux-Rechner mit Docker im Heimnetz. Er holt neue Versionen von GitHub, prüft die Unterschrift und lädt sie auf den Homey. `config.json` und `local/` bleiben unberührt. Einrichtung: siehe Kopf von `umbrel/einrichten.sh`.
 
 ### Option B: Node.js Server (empfohlen bei Home Assistant wegen `/api/proxy`)
 ```bash
