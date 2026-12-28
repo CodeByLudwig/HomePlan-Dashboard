@@ -52,6 +52,8 @@ homeplan/
 │   └── house-editor.js   # 3D-Haus-Editor
 ├── server.js             # Optionaler Node.js Server (/api/config, /api/proxy, /api/bootstrap.js)
 ├── deploy.py             # FTP-Deploy-Script für Homey Micro Web Server
+├── sync-3d.py            # Überträgt den 3D-Teil nach ../homeplan-3d (--check = nur anzeigen)
+├── release.py            # Release: Homey-Upload, 3D-Abgleich und GitHub-Push (oder Release.bat)
 ├── config.example.json   # Vorlage für Multi-Bridge config.json
 ├── manifest.webmanifest  # PWA-Manifest
 └── sw.js                 # Service Worker (Network-First)

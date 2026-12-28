@@ -6,8 +6,9 @@ const DEMO_ROOMS = ROOMS;
 window.currentHouseConfig = null;
 
 function switchSidebarTab(tabId) {
-  if (tabId === 'conn' || tabId === 'display' || tabId === 'settings') {
-    document.getElementById('mz-cfg-modal')?.classList.add('open');
+  const cfgModal = document.getElementById('mz-cfg-modal');
+  if (cfgModal && (tabId === 'conn' || tabId === 'display' || tabId === 'settings')) {
+    cfgModal.classList.add('open');
     return;
   }
   document.querySelectorAll('.sidebar-tab').forEach(btn => {

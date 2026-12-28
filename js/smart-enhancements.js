@@ -989,14 +989,28 @@
   // KI-Assistent Konfiguration (Gemini / OpenAI / Ollama) & Stufe 1 Kontext-Vorschläge
   const AI_CFG_KEY = 'hp_ai_cfg';
   const AI_MODELS_KEY = 'hp_ai_models';
+  // Claude liegt in einem eigenen Eintrag: der bisherige Anbieter bleibt gespeichert, und ältere
+  // Fassungen der Seite (gleiche Adresse, gleicher Speicher) bekommen den Claude-Key nie zu sehen.
+  const CLAUDE_CFG_KEY = 'hp_ai_claude';
+  const CLAUDE_MODELS = { 'claude-opus-5-6': 'Claude Opus 5.6 · am klügsten', 'claude-sonnet-5-6': 'Claude Sonnet 5.6 · ausgewogen', 'claude-haiku-5-5': 'Claude Haiku 5.5 · am günstigsten' };
   const AI_DEFAULT_MODELS = {
+    claude: Object.keys(CLAUDE_MODELS),
     gemini: ['gemini-2.0-flash', 'gemini-flash-latest', 'gemini-2.5-flash-lite', 'gemini-2.5-pro'],
     groq: ['llama-3.1-8b-instant', 'llama-3.3-70b-versatile', 'qwen/qwen3-32b'],
     openai: ['gpt-4o-mini', 'gpt-4.1-mini', 'gpt-4o'],
     ollama: ['llama3.2', 'qwen2.5:7b', 'mistral']
   };
 
+  function getClaudeCfg() {
+    try { return JSON.parse(localStorage.getItem(CLAUDE_CFG_KEY) || '{}') || {}; } catch { return {}; }
+  }
+  // Gespeicherte Einstellungen eines Anbieters, auch wenn er gerade nicht aktiv ist
+  function getStoredAiCfg(provider) {
+    if (provider === 'claude') return { apiKey: '', model: AI_DEFAULT_MODELS.claude[0], endpoint: '', ...getClaudeCfg(), provider: 'claude' };
+    try { return JSON.parse(localStorage.getItem(AI_CFG_KEY) || '{}') || {}; } catch { return {}; }
+  }
   function getAiCfg() {
+    if (getClaudeCfg().active) return getStoredAiCfg('claude');
     const def = { provider: 'gemini', apiKey: '', model: 'gemini-2.0-flash', endpoint: '' };
     try {
       const saved = JSON.parse(localStorage.getItem(AI_CFG_KEY) || '{}');
@@ -1004,7 +1018,15 @@
     } catch { return def; }
   }
   function saveAiCfg(cfg) {
-    try { localStorage.setItem(AI_CFG_KEY, JSON.stringify(cfg)); } catch {}
+    try {
+      const claude = getClaudeCfg();
+      if (cfg.provider === 'claude') {
+        localStorage.setItem(CLAUDE_CFG_KEY, JSON.stringify({ apiKey: cfg.apiKey || '', model: cfg.model, connected: !!cfg.connected, active: true }));
+        return;
+      }
+      if (claude.active) localStorage.setItem(CLAUDE_CFG_KEY, JSON.stringify({ ...claude, active: false }));
+      localStorage.setItem(AI_CFG_KEY, JSON.stringify(cfg));
+    } catch {}
   }
   function getCachedModels(provider) {
     try {
@@ -1030,11 +1052,40 @@
       || merged.find(m => /flash|mini|llama3\.2/i.test(m))
       || merged[0];
     const recLabel = tr('cfg.ai_rec', '⭐ Empfohlen · Schnell');
-    sel.innerHTML = merged.map(m => `<option value="${m}">${m === rec ? `${m} (${recLabel})` : m}</option>`).join('');
+    sel.innerHTML = merged.map(m => `<option value="${m}">${CLAUDE_MODELS[m] || (m === rec ? `${m} (${recLabel})` : m)}</option>`).join('');
     sel.value = (selected && merged.includes(selected)) ? selected : (rec || merged[0]);
   }
 
+  // Direkter Aufruf der Claude API aus dem Browser (der Key liegt wie bei den anderen Anbietern nur lokal)
+  async function callClaude(apiKey, model, system, messages, maxTokens = 16000) {
+    const headers = {
+      'Content-Type': 'application/json',
+      'x-api-key': apiKey,
+      'anthropic-version': '2026-10-21',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    };
+    const first = messages.findIndex(m => m.role === 'user');
+    const body = { model, max_tokens: maxTokens, output_config: { effort: 'low' }, messages: messages.slice(Math.max(0, first)) };
+    if (system) body.system = system;
+    // Lehnt das Modell ab, antwortet automatisch ein Ersatzmodell (bei Haiku nicht verfügbar)
+    if (!/haiku/.test(model)) {
+      headers['anthropic-beta'] = 'server-side-fallback-2026-07-01';
+      body.fallbacks = 'default';
+    }
+    const res = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers, body: JSON.stringify(body) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const msg = data?.error?.message || `HTTP ${res.status}`;
+      if (res.status === 401) throw new Error('Der Claude-Key ist ungültig.');
+      if (/credit balance/i.test(msg)) throw new Error('Kein API-Guthaben im Claude-Konto (platform.claude.com → Billing).');
+      throw new Error(msg);
+    }
+    if (data.stop_reason === 'refusal') throw new Error('Claude hat diese Anfrage abgelehnt.');
+    return (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+  }
+
   async function fetchAvailableAiModels(provider, apiKey, endpoint) {
+    if (provider === 'claude') return AI_DEFAULT_MODELS.claude;
     if (provider === 'gemini') {
       if (!apiKey) return getCachedModels('gemini');
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
@@ -1128,12 +1179,16 @@
         badgeEl.textContent = isConn ? tr('cfg.ai_status_on', 'Verbunden') : tr('cfg.ai_status_off', 'Nicht verbunden');
       }
       if (connInfoEl) {
-        const provLabel = p === 'gemini' ? 'Google Gemini' : (p === 'groq' ? 'Groq' : (p === 'openai' ? 'OpenAI / OpenRouter' : 'Ollama'));
+        const provLabel = p === 'claude' ? 'Claude' : p === 'gemini' ? 'Google Gemini' : (p === 'groq' ? 'Groq' : (p === 'openai' ? 'OpenAI / OpenRouter' : 'Ollama'));
         connInfoEl.textContent = `${provLabel} · ${cfg.model || 'gemini-2.0-flash'}`;
       }
       const linkBtn = disconnEl?.querySelector('.mz-ai-link-btn');
       if (linkBtn) {
-        if (p === 'groq') {
+        if (p === 'claude') {
+          linkBtn.href = 'https://platform.claude.com/keys/api-keys';
+          linkBtn.textContent = tr('cfg.ai_get_claude', '🔑 Claude-Key holen');
+          linkBtn.style.display = '';
+        } else if (p === 'groq') {
           linkBtn.href = 'https://console.groq.com/keys';
           linkBtn.textContent = tr('cfg.ai_get_groq', '🔑 Groq-Key holen');
           linkBtn.style.display = '';
@@ -1146,7 +1201,7 @@
         }
       }
       keyEl.style.display = (p === 'ollama' || p === 'off') ? 'none' : '';
-      urlEl.style.display = (p === 'gemini' || p === 'groq' || p === 'off') ? 'none' : '';
+      urlEl.style.display = (p === 'claude' || p === 'gemini' || p === 'groq' || p === 'off') ? 'none' : '';
       if (modelWrap) modelWrap.style.display = p === 'off' ? 'none' : 'flex';
     };
 
@@ -1157,7 +1212,7 @@
       const keep = list.includes(curModel) ? curModel : list[0];
       populateModelSelect(list, keep);
       keyEl.style.display = (p === 'ollama' || p === 'off') ? 'none' : '';
-      urlEl.style.display = (p === 'gemini' || p === 'groq' || p === 'off') ? 'none' : '';
+      urlEl.style.display = (p === 'claude' || p === 'gemini' || p === 'groq' || p === 'off') ? 'none' : '';
       if (modelWrap) modelWrap.style.display = p === 'off' ? 'none' : 'flex';
     };
 
@@ -1189,7 +1244,24 @@
           .catch(() => {});
       }
 
-      provEl.addEventListener('change', () => { syncVisibility(); persistFromUI({ connected: false }); renderAiCardState(); });
+      provEl.addEventListener('change', () => {
+        const p = provEl.value;
+        const before = getAiCfg().provider;
+        const stored = getStoredAiCfg(p);
+        if ((p === 'claude' || before === 'claude') && stored.provider === p) {
+          // Wechsel von oder zu Claude: gespeicherten Zugang dieses Anbieters wieder einsetzen
+          keyEl.value = stored.apiKey || '';
+          urlEl.value = stored.endpoint || '';
+          syncVisibility();
+          populateModelSelect(getCachedModels(p), stored.model);
+          saveAiCfg(stored);
+        } else {
+          if (p === 'claude' || before === 'claude') { keyEl.value = ''; urlEl.value = ''; }
+          syncVisibility();
+          persistFromUI({ connected: false });
+        }
+        renderAiCardState();
+      });
       keyEl.addEventListener('change', () => { persistFromUI({ connected: false }); renderAiCardState(); });
       urlEl.addEventListener('change', () => { persistFromUI({ connected: false }); renderAiCardState(); });
       modelEl.addEventListener('change', () => { persistFromUI(); renderAiCardState(); });
@@ -1216,7 +1288,7 @@
         const apiKey = keyEl.value.trim();
         const endpoint = urlEl.value.trim();
         if (msgEl) { msgEl.hidden = true; msgEl.textContent = ''; }
-        if ((p === 'gemini' || p === 'groq' || p === 'openai') && !apiKey) {
+        if ((p === 'claude' || p === 'gemini' || p === 'groq' || p === 'openai') && !apiKey) {
           if (msgEl) { msgEl.textContent = tr('smart.ai_no_key', 'Bitte zuerst deinen API-Key eintragen.'); msgEl.hidden = false; }
           return;
         }
@@ -1239,7 +1311,9 @@
             /does not exist|not found|do not have access|decommissioned|deprecated|high demand|overload|unavailable/i.test(msg);
 
           let workingModel = model;
-          if (p === 'gemini') {
+          if (p === 'claude') {
+            await callClaude(apiKey, model, '', [{ role: 'user', content: 'Antworte nur mit OK' }], 256);
+          } else if (p === 'gemini') {
             let lastErr = null;
             for (let i = 0; i < candidates.length; i++) {
               const cand = candidates[i];
@@ -1748,29 +1822,7 @@
       try { const d = await res.json(); msg = d?.detail?.message || d?.detail || msg; } catch {}
       throw new Error(String(msg));
     }
-    const blob = await res.blob();
-    const url = URL.createObjectURL(blob);
-    await new Promise(resolve => {
-      const audio = new Audio(url);
-      audio.crossOrigin = 'anonymous';
-      liveState.audioEl = audio;
-      const detachViz = attachSpeakAnalyser(audio);
-      let done = false;
-      const finish = () => {
-        if (!done) {
-          done = true;
-          detachViz();
-          liveState.stopSpeak = null;
-          liveState.audioEl = null;
-          URL.revokeObjectURL(url);
-          resolve();
-        }
-      };
-      liveState.stopSpeak = finish;
-      audio.onended = finish;
-      audio.onerror = finish;
-      audio.play().catch(finish);
-    });
+    await playLiveBlob(await res.blob());
   }
 
   let elSettingsBound = false;
@@ -1920,7 +1972,8 @@
         const devId = playBtn?.dataset.device || card.querySelector('[data-live*=":speaker_track"]')?.dataset.live?.split(':')[0] || '';
         const isPlaying = playBtn ? playBtn.dataset.state === 'on' : !card.classList.contains('m-idle');
         if (devId && isPlaying && coverSyncState.devId !== devId) {
-          const devName = card.querySelector('h2 > span')?.textContent?.trim() || devId;
+          const devName = (card.querySelector('h2 > span')?.textContent || '').replace(/^\s*Läuft gerade:\s*/i, '').trim() || devId;
+          if (out.some(x => x.id === `ctx:cs_${devId}`)) return;
           out.push({
             id: `ctx:cs_${devId}`,
             cat: 'moods',
@@ -2172,6 +2225,7 @@
   }
 
   async function callSpotlightLlm(cfg, sysPrompt, messages) {
+    if (cfg.provider === 'claude') return callClaude(cfg.apiKey, cfg.model, sysPrompt, messages);
     if (cfg.provider === 'gemini') {
       const candidates = Array.from(new Set([
         cfg.model || 'gemini-2.0-flash',
@@ -2343,7 +2397,7 @@
       if (!opts.silentFocus) inputEl.focus();
     }
 
-    if ((cfg.provider === 'gemini' || cfg.provider === 'groq' || cfg.provider === 'openai') && !cfg.apiKey) {
+    if ((cfg.provider === 'claude' || cfg.provider === 'gemini' || cfg.provider === 'groq' || cfg.provider === 'openai') && !cfg.apiKey) {
       renderAiBox(`
         <div class="mz-cmd-ai-ans">${tr('smart.ai_no_key', 'Bitte zuerst deinen Gemini API-Key unter ⚙️ → Allgemein & 3D eintragen.')}</div>
         <div class="mz-cmd-ai-acts">
@@ -2706,6 +2760,16 @@
     setTimeout(() => input?.focus(), 20);
   }
 
+  // Schnittstelle für js/modern-ai.js (Oberfläche von Suche und KI-Assistent)
+  window.HomePlanAI = {
+    ask: q => askSpotlightAI(q),
+    openPalette: () => openCommandPalette(),
+    openLive: () => openLiveVoiceMode(),
+    context: () => buildAiHomeContext(),
+    config: () => getAiCfg(),
+    mcpServers: () => getMcpServers()
+  };
+
   document.addEventListener('keydown', e => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault();
@@ -2747,8 +2811,53 @@
     bargeStartAt: 0,
     processing: false,
     stopSpeak: null,
-    audioEl: null
+    audioEl: null,
+    player: null,
+    textMode: false,
+    wakeLock: null
   };
+
+  // Handys spielen Ton nur ab, wenn das Abspielen beim Antippen begann. Deshalb wird dort ein
+  // Player beim Öffnen freigeschaltet und für jede Antwort wiederverwendet.
+  const LIVE_TOUCH = matchMedia('(pointer: coarse)').matches;
+  const LIVE_SILENCE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+  function primeLiveAudio() {
+    if (!LIVE_TOUCH || liveState.player) return;
+    const audio = new Audio(LIVE_SILENCE);
+    audio.playsInline = true;
+    audio.play().catch(() => {});
+    liveState.player = audio;
+    try {
+      const u = new SpeechSynthesisUtterance(' ');
+      u.volume = 0;
+      window.speechSynthesis.speak(u);
+    } catch {}
+  }
+  function playLiveBlob(blob) {
+    const url = URL.createObjectURL(blob);
+    return new Promise(resolve => {
+      const audio = liveState.player || new Audio();
+      audio.src = url;
+      liveState.audioEl = audio;
+      // Am Handy direkt ausgeben: über den AudioContext bliebe es stumm, sobald das System ihn anhält
+      const detachViz = LIVE_TOUCH ? () => {} : attachSpeakAnalyser(audio);
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        audio.onended = audio.onerror = null;
+        detachViz();
+        liveState.stopSpeak = null;
+        liveState.audioEl = null;
+        URL.revokeObjectURL(url);
+        resolve();
+      };
+      liveState.stopSpeak = finish;
+      audio.onended = finish;
+      audio.onerror = finish;
+      audio.play().catch(finish);
+    });
+  }
 
   function attachSpeakAnalyser(audio) {
     try {
@@ -2858,6 +2967,13 @@
         </div>
         <select id="mz-live-voice" class="mz-live-voice-sel" title="Stimme wählen"></select>
         <div class="mz-live-hint" id="mz-live-hint" hidden></div>
+        <form class="mz-live-form" id="mz-live-form" hidden>
+          <div class="mz-live-form-row">
+            <input type="text" id="mz-live-input" enterkeyhint="send" autocomplete="off" placeholder="Schreiben oder diktieren…" aria-label="Nachricht an den Assistenten">
+            <button type="submit" aria-label="Senden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+          </div>
+          <p id="mz-live-form-note"></p>
+        </form>
         <div class="mz-live-controls">
           <button type="button" class="mz-live-ctrl-btn" id="mz-live-pause-btn">${LIVE_SVG_PAUSE}</button>
           <button type="button" class="mz-live-ctrl-btn" id="mz-live-skip-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg><span>Unterbrechen</span></button>
@@ -2884,18 +3000,57 @@
         stopCurrentLiveRecorder(false);
         setLivePhase('paused', '⏸️ Pausiert');
       } else {
-        setLivePhase('listening', '🎙️ Ich höre zu…');
-        startLiveRecorder();
+        resumeLiveMic();
       }
+    });
+    modal.querySelector('#mz-live-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const input = document.getElementById('mz-live-input');
+      const text = input.value.trim();
+      if (!text || liveState.processing) return;
+      primeLiveAudio();
+      stopLiveSpeaking();
+      input.value = '';
+      input.blur();
+      await answerLive(text);
     });
     modal.querySelector('#mz-live-skip-btn')?.addEventListener('click', () => {
       stopLiveSpeaking();
-      if (!liveState.paused && liveState.active && !liveState.processing) {
-        setLivePhase('listening', '🎙️ Ich höre zu…');
-        startLiveRecorder();
-      }
+      if (!liveState.paused && liveState.active && !liveState.processing) liveReady();
+    });
+    // Wechselt man die App oder sperrt das Handy, endet die Aufnahme: sauber pausieren statt hängen bleiben
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && liveState.active && !liveState.paused && !liveState.textMode && LIVE_TOUCH) {
+        document.getElementById('mz-live-pause-btn')?.click();
+      } else if (!document.hidden && liveState.active) keepLiveAwake();
     });
     return modal;
+  }
+
+  function liveReady() {
+    if (liveState.textMode) {
+      setLivePhase('paused', '✏️ Schreib oder diktiere');
+      return;
+    }
+    setLivePhase('listening', '🎙️ Ich höre zu…');
+    startLiveRecorder();
+  }
+
+  async function keepLiveAwake() {
+    try { liveState.wakeLock = await navigator.wakeLock?.request('screen'); } catch {}
+  }
+
+  // Ohne Mikrofonfreigabe: schreiben oder über die Tastatur diktieren, die Antwort wird vorgelesen
+  function startLiveTextMode(note) {
+    liveState.active = true;
+    liveState.paused = false;
+    liveState.processing = false;
+    liveState.textMode = true;
+    document.getElementById('mz-live-modal')?.classList.add('is-text');
+    document.getElementById('mz-live-form').hidden = false;
+    document.getElementById('mz-live-form-note').innerHTML = note;
+    setLiveTranscript('', 'Was kann ich für dich tun?');
+    liveReady();
   }
 
   function setLivePhase(phase, statusText) {
@@ -2958,29 +3113,7 @@
           body: JSON.stringify({ model: 'tts-1', voice: 'nova', input: clean })
         });
         if (res.ok) {
-          const blob = await res.blob();
-          const url = URL.createObjectURL(blob);
-          await new Promise(resolve => {
-            const audio = new Audio(url);
-            audio.crossOrigin = 'anonymous';
-            liveState.audioEl = audio;
-            const detachViz = attachSpeakAnalyser(audio);
-            let done = false;
-            const finish = () => {
-              if (!done) {
-                done = true;
-                detachViz();
-                liveState.stopSpeak = null;
-                liveState.audioEl = null;
-                URL.revokeObjectURL(url);
-                resolve();
-              }
-            };
-            liveState.stopSpeak = finish;
-            audio.onended = finish;
-            audio.onerror = finish;
-            audio.play().catch(finish);
-          });
+          await playLiveBlob(await res.blob());
           return;
         }
       } catch {}
@@ -3051,7 +3184,7 @@
     if (!liveState.active || liveState.paused || liveState.processing || !liveState.stream) return;
     if (liveState.recorder && liveState.recorder.state === 'recording') return;
 
-    const mimeCandidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', ''];
+    const mimeCandidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus', ''];
     const mimeType = mimeCandidates.find(m => !m || (typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(m))) || '';
     let rec;
     try {
@@ -3089,19 +3222,25 @@
       return;
     }
     liveState.processing = true;
+    let text = '';
     try {
       setLivePhase('thinking', '✨ Verstehe Sprache…');
-      const text = await transcribeLiveAudio(blob, cfg);
-      if (!liveState.active) return;
-      if (!text || text.length < 2) {
-        liveState.processing = false;
-        if (!liveState.paused) {
-          setLivePhase('listening', '🎙️ Ich höre zu…');
-          startLiveRecorder();
-        }
-        return;
-      }
+      text = await transcribeLiveAudio(blob, cfg);
+    } catch (err) {
+      if (liveState.active) setLiveTranscript('', `Fehler: ${err?.message || 'Unbekannt'}`);
+    }
+    liveState.processing = false;
+    if (!liveState.active) return;
+    if (!text || text.length < 2) {
+      if (!liveState.paused) liveReady();
+      return;
+    }
+    await answerLive(text);
+  }
 
+  async function answerLive(text) {
+    liveState.processing = true;
+    try {
       setLiveTranscript(text, '…');
       setLivePhase('thinking', '✨ KI denkt nach…');
       const res = await askSpotlightAI(text, {
@@ -3119,16 +3258,10 @@
       liveState.processing = false;
       await speakLiveAnswer(ans);
     } catch (err) {
-      if (liveState.active) {
-        setLiveTranscript('', `Fehler: ${err?.message || 'Unbekannt'}`);
-      }
-      liveState.processing = false;
+      if (liveState.active) setLiveTranscript('', `Fehler: ${err?.message || 'Unbekannt'}`);
     } finally {
       liveState.processing = false;
-      if (liveState.active && !liveState.paused) {
-        setLivePhase('listening', '🎙️ Ich höre zu…');
-        startLiveRecorder();
-      }
+      if (liveState.active && !liveState.paused) liveReady();
     }
   }
 
@@ -3151,9 +3284,10 @@
 
       const now = performance.now();
       if (liveState.phase === 'speaking') {
-        if (rms > 0.036) {
+        // Handy: Lautsprecher und Mikrofon liegen nah beieinander, sonst unterbricht sich die Stimme selbst
+        if (rms > (LIVE_TOUCH ? 0.09 : 0.036)) {
           if (!liveState.bargeStartAt) liveState.bargeStartAt = now;
-          if (now - liveState.bargeStartAt > 140) {
+          if (now - liveState.bargeStartAt > (LIVE_TOUCH ? 320 : 140)) {
             liveState.bargeStartAt = 0;
             stopLiveSpeaking();
           }
@@ -3490,68 +3624,81 @@
       if (hintEl) { hintEl.hidden = true; hintEl.innerHTML = ''; }
       if (pauseBtn) pauseBtn.innerHTML = LIVE_SVG_PAUSE;
 
-      const cfg = getAiCfg();
-      if (cfg.provider !== 'groq' && cfg.provider !== 'openai') {
-        modal.hidden = false;
-        startLiveVisualizer();
-        setLivePhase('paused', '⚠️ Groq oder OpenAI erforderlich');
-        if (hintEl) {
-          hintEl.hidden = false;
-          hintEl.innerHTML = 'Für die automatische Spracherkennung (Whisper) bitte unter <b>⚙️ → Allgemein &amp; 3D → KI-Assistent</b> <b>Groq</b> oder <b>OpenAI</b> auswählen.';
-        }
-        return;
-      }
-
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        modal.hidden = false;
-        startLiveVisualizer();
-        setLivePhase('paused', '⚠️ Mikrofon auf HTTP blockiert');
-        if (hintEl) {
-          hintEl.hidden = false;
-          hintEl.innerHTML = `Browser erlauben Mikrofon standardmäßig nur auf <code>https://</code> oder <code>localhost</code>.<br><b>Einmalig aktivieren:</b><br>• <b>Firefox:</b> <code>about:config</code> → <code>media.devices.insecure.enabled</code> &amp; <code>media.getusermedia.insecure.enabled</code> auf <code>true</code><br>• <b>Chrome/Edge:</b> <code>chrome://flags/#unsafely-treat-insecure-origin-as-secure</code> → <code>${escapeAiHtml(location.origin)}</code> eintragen`;
-        }
-        return;
-      }
-
+      primeLiveAudio();
+      liveState.textMode = false;
+      modal.classList.remove('is-text');
+      document.getElementById('mz-live-form').hidden = true;
       modal.hidden = false;
+      startLiveVisualizer();
+
+      const cfg = getAiCfg();
+      if (!navigator.mediaDevices?.getUserMedia) {
+        startLiveTextMode(LIVE_TOUCH
+          ? 'Tipp ins Feld und dann auf das Mikrofon deiner Tastatur. Freihändig sprechen erlauben Handys nur über https.' + (/Android/i.test(navigator.userAgent)
+            ? `<details><summary>In Chrome trotzdem freischalten</summary><code>chrome://flags/#unsafely-treat-insecure-origin-as-secure</code> öffnen, <code>${location.origin}</code> eintragen, auf „Enabled“ stellen und Chrome neu starten.</details>` : '')
+          : `Freihändig sprechen erlauben Browser nur über https.<details><summary>Am PC trotzdem freischalten</summary><b>Einmalig aktivieren:</b><br>• <b>Firefox:</b> <code>about:config</code> → <code>media.devices.insecure.enabled</code> &amp; <code>media.getusermedia.insecure.enabled</code> auf <code>true</code><br>• <b>Chrome/Edge:</b> <code>chrome://flags/#unsafely-treat-insecure-origin-as-secure</code> → <code>${escapeAiHtml(location.origin)}</code> eintragen</details>`);
+        return;
+      }
+      if (cfg.provider !== 'groq' && cfg.provider !== 'openai') {
+        startLiveTextMode('Freihändig sprechen geht mit Groq oder OpenAI als Anbieter. Hier kannst du schreiben oder über die Tastatur diktieren.');
+        return;
+      }
+
       liveState.active = true;
       liveState.paused = false;
       liveState.processing = false;
       liveState.micLevel = 0;
-      startLiveVisualizer();
-      setLivePhase('listening', '🎙️ Verbinde Mikrofon…');
-
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
-      });
-      if (!liveState.active) {
-        stream.getTracks().forEach(t => t.stop());
-        return;
-      }
-      liveState.stream = stream;
+      // Noch im Antippen anlegen, sonst startet iOS den AudioContext stumm
       const AC = window.AudioContext || window.webkitAudioContext;
-      const audioCtx = new AC();
-      const src = audioCtx.createMediaStreamSource(stream);
-      const analyser = audioCtx.createAnalyser();
-      analyser.fftSize = 1024;
-      src.connect(analyser);
-      liveState.audioCtx = audioCtx;
-      liveState.analyser = analyser;
-
-      setLivePhase('listening', '🎙️ Ich höre zu…');
-      startLiveRecorder();
-      runLiveAudioLoop();
+      liveState.audioCtx = new AC();
+      liveState.audioCtx.resume().catch(() => {});
+      try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch {}
+      keepLiveAwake();
+      await startLiveMic();
     } catch (err) {
-      const hintEl = document.getElementById('mz-live-hint');
-      setLivePhase('paused', '⚠️ Mikrofon-Zugriff fehlgeschlagen');
-      if (hintEl) {
-        hintEl.hidden = false;
-        hintEl.textContent = `Mikrofon-Fehler: ${err?.message || 'Zugriff verweigert'}`;
-      }
-      if (typeof window.showToast === 'function') {
-        window.showToast(`⚠️ Live-Modus: ${err?.message || 'Mikrofon-Fehler'}`);
-      }
+      liveMicFailed(err);
     }
+  }
+
+  function liveMicFailed(err) {
+    if (!liveState.active) return;
+    const denied = err?.name === 'NotAllowedError';
+    startLiveTextMode(denied
+      ? 'Das Mikrofon ist für diese Seite gesperrt. Du kannst es in den Einstellungen des Browsers erlauben oder hier schreiben.'
+      : `Mikrofon nicht verfügbar (${escapeAiHtml(err?.message || 'unbekannter Fehler')}). Du kannst hier schreiben.`);
+  }
+
+  async function startLiveMic() {
+    setLivePhase('listening', '🎙️ Verbinde Mikrofon…');
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+    });
+    if (!liveState.active) {
+      stream.getTracks().forEach(t => t.stop());
+      return;
+    }
+    liveState.stream = stream;
+    const audioCtx = liveState.audioCtx;
+    if (audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
+    const analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 1024;
+    audioCtx.createMediaStreamSource(stream).connect(analyser);
+    liveState.analyser = analyser;
+    if (liveState.rafId) cancelAnimationFrame(liveState.rafId);
+    runLiveAudioLoop();
+    if (!liveState.paused) liveReady();
+  }
+
+  // Nach einer Pause: hat das System die Aufnahme beendet, das Mikrofon neu holen
+  async function resumeLiveMic() {
+    if (liveState.textMode) return liveReady();
+    const alive = liveState.stream?.getAudioTracks().some(t => t.readyState === 'live' && !t.muted);
+    if (liveState.audioCtx?.state !== 'running') liveState.audioCtx?.resume().catch(() => {});
+    if (alive) return liveReady();
+    try {
+      liveState.stream?.getTracks().forEach(t => t.stop());
+      await startLiveMic();
+    } catch (err) { liveMicFailed(err); }
   }
 
   function stopLiveVoiceMode() {
@@ -3572,6 +3719,10 @@
       liveState.audioCtx = null;
     }
     liveState.analyser = null;
+    liveState.player = null;
+    liveState.wakeLock?.release().catch(() => {});
+    liveState.wakeLock = null;
+    try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch {}
     setAiVisualState('idle');
     const modal = document.getElementById('mz-live-modal');
     if (modal) modal.hidden = true;

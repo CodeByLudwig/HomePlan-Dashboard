@@ -61,8 +61,19 @@
 
   const SCENE_COLORS = getLocalDashCfg().sceneColors || {};
 
+  // Auf einer https-Seite darf nur https geladen werden: der Homey hat dafür einen eigenen Namen mit Zertifikat
+  // Über Tailscale (*.ts.net) liefert eine Weiterleitung Dashboard und Homey unter derselben Adresse aus
+  const viaTailscale = location.hostname.endsWith('.ts.net');
+  function homeyHost(raw) {
+    if (viaTailscale) return location.host;
+    const host = String(raw).replace(/^https?:\/\//, '').replace(/\/+$/, '');
+    return location.protocol === 'https:' && /^\d+(\.\d+){3}$/.test(host) ? `${host.replace(/\./g, '-')}.homey.homeylocal.com` : host;
+  }
+
   function baseUrl() {
     const raw = (state.ip || 'homey.local').trim().replace(/\/+$/, '');
+    if (viaTailscale) return location.origin;
+    if (location.protocol === 'https:') return `https://${homeyHost(raw)}`;
     return raw.startsWith('http') ? raw : `http://${raw}`;
   }
 
@@ -1765,7 +1776,7 @@
       restWs = null;
     }
     restWsAuthed = false;
-    const host = (state.ip || 'homey.local').trim().replace(/^https?:\/\//, '').replace(/\/+$/, '');
+    const host = homeyHost((state.ip || 'homey.local').trim());
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
     const wsUrl = `${proto}://${host}/socket.io/?EIO=4&transport=websocket`;
 
@@ -2243,7 +2254,7 @@
     const loaderEl = document.getElementById('hp-3d-loading');
     try {
       sync3dBridgeConfig();
-      const v = '20261201zz';
+      const v = 'bfe740b1a3';
       await loadScriptSeq('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');
       await loadScriptSeq('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js');
       if (typeof window.t !== 'function') await loadScriptSeq(`js/i18n.js?v=${v}`);

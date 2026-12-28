@@ -1699,7 +1699,11 @@ async function connectToHomey(isSilent = false) {
   }
 
   rawIp = rawIp.replace(/^https?:\/\//, '').replace(/\/+$/, '');
-  homeyBaseUrl = `http://${rawIp}`;
+  // Auf einer https-Seite darf nur https geladen werden: der Homey hat dafür einen eigenen Namen mit Zertifikat
+  // Über Tailscale (*.ts.net) liefert eine Weiterleitung Dashboard und Homey unter derselben Adresse aus
+  homeyBaseUrl = location.hostname.endsWith('.ts.net') ? location.origin : location.protocol === 'https:'
+    ? `https://${/^\d+(\.\d+){3}$/.test(rawIp) ? `${rawIp.replace(/\./g, '-')}.homey.homeylocal.com` : rawIp}`
+    : `http://${rawIp}`;
   homeyToken = token;
 
   try {

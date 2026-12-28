@@ -1,0 +1,89 @@
+# Anleitung für KI-Agenten: homeplan
+
+Smart-Home-Dashboard (2D) und 3D-Haus in einer Web-App, ohne Build-Schritt. Sprache in Oberfläche und Kommentaren: Deutsch.
+
+## Grundregel
+
+**`homeplan` ist die Quelle der Wahrheit.** Jede Änderung passiert zuerst hier.
+
+| Projekt | Inhalt | Webserver |
+|---|---|---|
+| `homeplan` | alles: 2D-Dashboard und 3D-Haus | ja, im Hauptverzeichnis `/` |
+| `../homeplan-3d` | nur das 3D-Haus, eigenständig nutzbar | nein |
+
+`homeplan-3d` bekommt seinen 3D-Teil nur über `sync-3d.py`, immer in diese Richtung.
+
+## Ablauf bei jeder Änderung
+
+1. Hier in `homeplan` ändern.
+2. Lokal im Browser testen: 2D-Ansicht und `?view=3d`.
+3. Ist das 3D-Haus betroffen: `python sync-3d.py`, danach `homeplan-3d` kurz testen.
+4. Veröffentlichen mit `release.py` (siehe unten), **nur wenn der Nutzer darum bittet**. Das Skript pusht in die GitHub-Repos beider Projekte.
+
+## Wo steht was
+
+- `local/custom.js`: die echte Wohnung. Oben Räume, 3D-Geräte und Hausaufbau, unten die Dashboard-Daten (`dashboard`, `calcsHtml`, `heroHtml`, `viewsHtml`, `smartConfig`, `getRoomAt`). Der Kommentar `// Lokale, nicht getrackte Konfiguration` trennt beide Teile und wird von `sync-3d.py` gebraucht: nicht ändern.
+- `local/wohnung-daniel.js`: alte Kopie, wird hier **nicht** geladen. Nicht bearbeiten.
+- `config.json`: Zugangsdaten, Einstellungen und `mapping` (3D-Geräte-ID zu Homey-Geräte-ID).
+- `js/dashboard.js`, `js/smart-enhancements.js`, `css/dashboard.css`: nur 2D-Dashboard und Zusatzfunktionen.
+- `js/i18n.js`, `scene-core.js`, `devices-3d.js`, `ha-connector.js`, `homey-api.js`, `animations-fpv.js`, `house-editor.js`: gemeinsamer 3D-Code, geht auch an `homeplan-3d`. Er muss dort ohne Dashboard laufen, deshalb Dashboard-Elemente (`mz-…`) immer auf Vorhandensein prüfen.
+
+`config.json` und `local/` stehen in `.gitignore`. Git sichert sie also nicht: vor dem Bearbeiten eine Kopie anlegen.
+
+## Neues Gerät einbauen
+
+1. Homey-Geräte-ID ermitteln.
+2. `local/custom.js`: Gerät im passenden Raum in `WOHNUNG_DANIEL_ROOMS` eintragen. Ein vorhandenes Gerät gleicher Art als Vorlage nehmen.
+3. `config.json`: `mapping` um `"<3d-id>": "<homey-id>"` ergänzen.
+4. `local/custom.js`: Dashboard ergänzen, also `roomSheets` (Raum-Popup), die passenden Listen in `smartConfig` und die Kacheln in `viewsHtml`. Am schnellsten nach der ID eines gleichartigen Geräts suchen und alle Fundstellen durchgehen.
+
+Bei Rollläden zusätzlich:
+- `windowPos` ist die Mitte des Fensters `[x, z]`; darüber findet das Gerät sein Fenster. `pos` liegt etwa 0,15 davor im Raum.
+- `0` ist zu, `1` ist offen.
+- Mitziehen: Durchschnittswerte in `calcsHtml` und die Sammelbefehle (`data-macro="…|windowcoverings_state|up"` und `down`) in `viewsHtml`.
+
+`calcsHtml`, `heroHtml` und `viewsHtml` sind lange JSON-Strings in einer Zeile. Per Skript ändern (`JSON.parse`, ersetzen, `JSON.stringify`) und die Trefferzahl prüfen, nicht von Hand.
+
+## Veröffentlichen
+
+```bash
+python release.py --dry-run          # zeigt nur, was passieren würde
+python release.py -m "Beschreibung"  # Release mit Rückfrage
+```
+
+Weitere Optionen: `--yes` (ohne Rückfrage), `--no-github`, `--no-homey`, `--force`. Der Nutzer kann auch `Release.bat` doppelklicken.
+
+Das Skript erledigt der Reihe nach:
+1. Prüfungen: JavaScript-Syntax, keine Tokens in Git, Branch `main`, GitHub nicht neuer als lokal.
+2. Cache-Versionen (`?v=` in `index.html` und `v` in `js/dashboard.js`) aus dem Dateiinhalt setzen. Nicht von Hand pflegen.
+3. `sync-3d.py` ausführen.
+4. Geänderte Dateien auf den Homey laden und durch Zurücklesen prüfen. Alte Fassungen liegen in `.release/backups/`.
+5. Beide Repos committen und nach GitHub pushen, mit allen offenen Änderungen darin.
+
+Meldet es fremde Änderungen auf dem Server, erst mit dem Nutzer klären und nicht einfach `--force` nehmen.
+
+Hintergrund: Ziel ist der Homey Micro Web Server per FTP (Port 5081, anonym, aktiver Modus), die IP kommt aus `config.json`. **Live ist das Hauptverzeichnis `/`**; der Standardwert `/homeplan` in `deploy.py` ist nicht die Live-Version, deshalb `deploy.py` nicht direkt benutzen. Andere Ordner auf dem Server nicht anfassen und **`homeplan-3d` nie ins Hauptverzeichnis laden**, das überschreibt das Dashboard.
+
+## Vorsicht
+
+- Die App steuert echte Geräte. Beim Testen nichts schalten oder fahren, außer der Nutzer will es. In automatischen Tests alle Anfragen außer GET blockieren und keine Gerätekacheln anklicken.
+- Beim Test mit `server.js` kann die Seite `config.json` überschreiben (`POST /api/config`): mit einer Kopie des Projekts testen.
+- Token und IP-Adressen nie ausgeben, committen oder in getrackte Dateien schreiben.
+
+## Design (Stand 28.12.2026: im Test)
+
+- Das neue Design liegt als eigene Schicht in `css/modern.css` und `js/modern.js` und gilt nur mit `data-ui="neu"` am `<html>` in `index.html`. Attribut entfernen = altes Design.
+- Der Look muss erhalten bleiben: Aurora, Glas, Raumfarben, farbige Zustände, Song-Cover als Kartenhintergrund. Eine schlichte, einfarbige Fassung hat der Nutzer abgelehnt. `modern.css` ändert nur Raster, Abstände, Handy-Bedienung und macht Zustände deutlicher.
+- Das neue Design ist seit 2026-12-28 der Standard und live (`/`). `/neu` auf dem Homey ist nur noch ein Testordner.
+
+Popups, Suche, KI-Assistent und Sprachmodus: `css/modern-popups.css` und `js/modern-ai.js` (nur Darstellung).
+Die Logik (KI-Anfragen, MCP, Sprache) steht in `js/smart-enhancements.js` und wird über `window.HomePlanAI` angesprochen.
+Neue Popups dort mit gleicher Fläche, runder Schließen-Taste und SVG-Symbolen statt Emojis gestalten; am Handy kommen sie von unten.
+
+Kopfbereich: feste Mittelachse (links Begrüßung, Mitte Assistenten-Leiste `.n-askbar`, rechts Temperaturen, darunter Statusreihe). Die Leiste baut `setupTrigger` in `js/modern-ai.js`.
+Claude als KI-Anbieter: eigener Speichereintrag `hp_ai_claude` (nicht `hp_ai_cfg`), damit ältere Fassungen der Seite den Key nicht an einen anderen Anbieter schicken.
+
+Sprachmodus am Handy: Mikrofon gibt es nur auf https. Ohne Freigabe schaltet `startLiveTextMode` auf Schreiben/Diktieren mit vorgelesener Antwort um. Ton muss beim Antippen freigeschaltet werden (`primeLiveAudio`).
+Auf einer https-Seite wird der Homey über `<ip-mit-strichen>.homey.homeylocal.com` angesprochen (gültiges Zertifikat); FRITZ!Box braucht dafür eine Ausnahme beim DNS-Rebind-Schutz.
+
+Tailscale: Auf dem Umbrel leitet der Container `homeplan-https` (Dateien in `~/homeplan-https`) die private https-Adresse (`*.ts.net:8443`) weiter: `/api/*` und `/socket.io/*` an den Homey, alles andere an den Webserver. Das Dashboard nutzt dort die eigene Adresse als Homey-Adresse.
