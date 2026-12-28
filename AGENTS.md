@@ -60,6 +60,8 @@ Das Skript erledigt der Reihe nach:
 4. Geänderte Dateien auf den Homey laden und durch Zurücklesen prüfen. Alte Fassungen liegen in `.release/backups/`.
 5. Beide Repos committen und nach GitHub pushen, mit allen offenen Änderungen darin.
 
+Versionen: Nummer nur in `package.json` erhöhen und `CHANGELOG.md` ergänzen. `release.py` trägt sie in die Einstellungen (`#hp-version` in `index.html`) ein und legt auf GitHub den Tag `vX.Y.Z` an.
+
 Meldet es fremde Änderungen auf dem Server, erst mit dem Nutzer klären und nicht einfach `--force` nehmen.
 
 Hintergrund: Ziel ist der Homey Micro Web Server per FTP (Port 5081, anonym, aktiver Modus), die IP kommt aus `config.json`. **Live ist das Hauptverzeichnis `/`**; der Standardwert `/homeplan` in `deploy.py` ist nicht die Live-Version, deshalb `deploy.py` nicht direkt benutzen. Andere Ordner auf dem Server nicht anfassen und **`homeplan-3d` nie ins Hauptverzeichnis laden**, das überschreibt das Dashboard.
@@ -70,7 +72,7 @@ Hintergrund: Ziel ist der Homey Micro Web Server per FTP (Port 5081, anonym, akt
 - Beim Test mit `server.js` kann die Seite `config.json` überschreiben (`POST /api/config`): mit einer Kopie des Projekts testen.
 - Token und IP-Adressen nie ausgeben, committen oder in getrackte Dateien schreiben.
 
-## Design (Stand 28.12.2026: im Test)
+## Design (live seit Version 2.0.0)
 
 - Das neue Design liegt als eigene Schicht in `css/modern.css` und `js/modern.js` und gilt nur mit `data-ui="neu"` am `<html>` in `index.html`. Attribut entfernen = altes Design.
 - Der Look muss erhalten bleiben: Aurora, Glas, Raumfarben, farbige Zustände, Song-Cover als Kartenhintergrund. Eine schlichte, einfarbige Fassung hat der Nutzer abgelehnt. `modern.css` ändert nur Raster, Abstände, Handy-Bedienung und macht Zustände deutlicher.
@@ -79,6 +81,8 @@ Hintergrund: Ziel ist der Homey Micro Web Server per FTP (Port 5081, anonym, akt
 Popups, Suche, KI-Assistent und Sprachmodus: `css/modern-popups.css` und `js/modern-ai.js` (nur Darstellung).
 Die Logik (KI-Anfragen, MCP, Sprache) steht in `js/smart-enhancements.js` und wird über `window.HomePlanAI` angesprochen.
 Neue Popups dort mit gleicher Fläche, runder Schließen-Taste und SVG-Symbolen statt Emojis gestalten; am Handy kommen sie von unten.
+
+3D-Haus: `css/modern-3d.css` und `js/modern-3d.js` (nur homeplan, `homeplan-3d` nutzt sie nicht). Die Logik bleibt in den 3D-Dateien. `modern-3d.js` ersetzt Emojis in der 3D-Oberfläche durch SVG-Symbole (neue Emojis in `EMOJI` eintragen), sortiert die Leiste, passt die Kamera ein (`fit`) und schiebt überlappende Schilder auseinander (`spread`). Bis 900 px Breite sind Gerätekarte, Raum saugen und Geräte & Editor Blätter von unten; dafür darf `#hp-3d-root` dort kein `backdrop-filter` haben, sonst klemmt `position:fixed` im 3D-Kasten.
 
 Kopfbereich: feste Mittelachse (links Begrüßung, Mitte Assistenten-Leiste `.n-askbar`, rechts Temperaturen, darunter Statusreihe). Die Leiste baut `setupTrigger` in `js/modern-ai.js`.
 Claude als KI-Anbieter: eigener Speichereintrag `hp_ai_claude` (nicht `hp_ai_cfg`), damit ältere Fassungen der Seite den Key nicht an einen anderen Anbieter schicken.

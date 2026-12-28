@@ -73,6 +73,10 @@ def git(repo, *args, check=True):
     return run(["git", *args], repo, check)
 
 
+def app_version(repo):
+    return json.loads(read(repo, "package.json").decode("utf-8-sig"))["version"]
+
+
 def versioned():
     """Cache-Versionen aus dem Dateiinhalt ableiten; gibt die geänderten Dateien zurück."""
     dash_old = read(ROOT, "js/dashboard.js")
@@ -88,7 +92,10 @@ def versioned():
         data = dash if rel == "js/dashboard.js" else read(ROOT, rel)
         return f"{rel}?v={md5(data)[:10]}".encode()
 
-    index = re.sub(rb"((?:css|js|local)/[\w.-]+\.(?:css|js))\?v=[\w-]+", ref, index_old)
+    index_new, n = re.subn(rb"(id=\"hp-version\"[^>]*>Version )[\d.]+", rb"\g<1>" + app_version(ROOT).encode(), index_old)
+    if n != 1:
+        stop(f"Versionsanzeige hp-version in index.html {n}x statt 1x gefunden.")
+    index = re.sub(rb"((?:css|js|local)/[\w.-]+\.(?:css|js))\?v=[\w-]+", ref, index_new)
     out = {"js/dashboard.js": (dash_old, dash), "index.html": (index_old, index)}
     return {rel: new for rel, (old, new) in out.items() if old != new}
 
@@ -217,9 +224,16 @@ def publish(repo, message):
     ahead = git(repo, "rev-list", "--count", "origin/main..HEAD").stdout.strip()
     if ahead == "0":
         print(f"  {name}: nichts zu pushen")
-        return
-    git(repo, "push", "origin", "main")
-    print(f"  {name}: {ahead} Commit(s) gepusht")
+    else:
+        git(repo, "push", "origin", "main")
+        print(f"  {name}: {ahead} Commit(s) gepusht")
+    # Neue Versionsnummer in package.json = neuer Tag
+    tag = f"v{app_version(repo)}"
+    if not git(repo, "ls-remote", "--tags", "origin", f"refs/tags/{tag}").stdout.strip():
+        if git(repo, "rev-parse", "-q", "--verify", f"refs/tags/{tag}", check=False).returncode:
+            git(repo, "tag", "-a", tag, "-m", f"{name} {tag}")
+        git(repo, "push", "origin", tag)
+        print(f"  {name}: Version {tag} markiert")
 
 
 def main():

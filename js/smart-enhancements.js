@@ -360,7 +360,7 @@
   async function applyMoodScene(sceneDef, opts) {
     const d = dash();
     const sc = getSmartCfg();
-    const lights = sc.moodLights || [];
+    const lights = (sc.moodLights || []).filter(l => !opts?.onlyLit || getVal(`${l.id}:onoff`) === true);
     if (!d || !lights.length) return;
 
     const tasks = lights.map(async l => {
@@ -515,7 +515,8 @@
 
   let savedCoverSyncDev = null;
   try { savedCoverSyncDev = localStorage.getItem('mz_cover_sync_dev') || null; } catch {}
-  const coverSyncState = { devId: savedCoverSyncDev, lastSyncKey: '' };
+  // lastSyncKey null = Seite frisch geladen: laufenden Song nur merken. turnOn = der Nutzer hat Cover-Sync gerade selbst eingeschaltet.
+  const coverSyncState = { devId: savedCoverSyncDev, lastSyncKey: null, turnOn: false };
 
   function rgbToHsv(r, g, b) {
     r /= 255; g /= 255; b /= 255;
@@ -536,7 +537,7 @@
     return '#' + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
   }
 
-  function syncLedsToCover(rgbStr) {
+  function syncLedsToCover(rgbStr, onlyLit) {
     const parts = String(rgbStr || '').split(',').map(n => Number(n.trim()));
     if (parts.length !== 3 || parts.some(n => !Number.isFinite(n))) return;
     const [r, g, b] = parts;
@@ -552,7 +553,7 @@
       sat: isWhite ? 0.1 : Math.min(1, Math.max(0.55, s * 1.15)),
       dim: 0.85,
       hex
-    }, { silent: true });
+    }, { silent: true, onlyLit });
   }
 
   function applyMediaGlow() {
@@ -584,11 +585,13 @@
               const wasActive = coverSyncState.devId === devId;
               coverSyncState.devId = wasActive ? null : devId;
               coverSyncState.lastSyncKey = '';
+              coverSyncState.turnOn = !wasActive;
               try {
                 if (coverSyncState.devId) localStorage.setItem('mz_cover_sync_dev', coverSyncState.devId);
                 else localStorage.removeItem('mz_cover_sync_dev');
               } catch {}
               applyMediaGlow();
+              coverSyncState.turnOn = false;
               if (typeof window.showToast === 'function') {
                 const devName = card.querySelector('h2 > span')?.textContent?.trim() || devId;
                 window.showToast(coverSyncState.devId ? tr('smart.cs_on', '🎵 Cover-Sync aktiv für {name}', { name: devName }) : tr('smart.cs_off', '🎵 Cover-Sync deaktiviert'));
@@ -607,8 +610,10 @@
       if (coverSyncState.devId === devId && isPlaying && card.dataset.artRgb) {
         const syncKey = `${devId}|${trk}|${card.dataset.artRgb}`;
         if (syncKey !== coverSyncState.lastSyncKey) {
+          // Automatisch (Neuladen, nächster Song) nie Lichter einschalten, nur brennende umfärben
+          const justLoaded = coverSyncState.lastSyncKey === null;
           coverSyncState.lastSyncKey = syncKey;
-          syncLedsToCover(card.dataset.artRgb);
+          if (!justLoaded) syncLedsToCover(card.dataset.artRgb, !coverSyncState.turnOn);
         }
       }
     });
@@ -1486,7 +1491,7 @@
     await mcpRpc(server, 'initialize', {
       protocolVersion: '2024-11-05',
       capabilities: {},
-      clientInfo: { name: 'HomePlan3D', version: '1.0.0' }
+      clientInfo: { name: 'HomePlan', version: '2.0.0' }
     });
     try {
       await mcpRpc(server, 'notifications/initialized', {}, true);
@@ -1519,7 +1524,7 @@
         await mcpRpc(server, 'initialize', {
           protocolVersion: '2024-11-05',
           capabilities: {},
-          clientInfo: { name: 'HomePlan3D', version: '1.0.0' }
+          clientInfo: { name: 'HomePlan', version: '2.0.0' }
         });
         try { await mcpRpc(server, 'notifications/initialized', {}, true); } catch {}
       }
@@ -1985,8 +1990,10 @@
             run: () => {
               coverSyncState.devId = devId;
               coverSyncState.lastSyncKey = '';
+              coverSyncState.turnOn = true;
               try { localStorage.setItem('mz_cover_sync_dev', devId); } catch {}
               applyMediaGlow();
+              coverSyncState.turnOn = false;
             }
           });
         }

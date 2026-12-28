@@ -211,45 +211,6 @@
   }
   syncState();
 
-  // Hochformat: Kamera so weit zurück, dass das ganze Haus in die Breite passt.
-  // Das 3D-Haus lädt erst beim Öffnen des Tabs, deshalb wird kurz darauf gewartet.
-  const fitHouse = () => {
-    let tries = 0;
-    const timer = setInterval(() => {
-      if (++tries > 120) return clearInterval(timer);
-      if (typeof window.setCameraPreset !== 'function' || typeof camera === 'undefined' || typeof controls === 'undefined') return;
-      const box = document.querySelector('#hp-3d-root canvas')?.parentElement;
-      if (!box || !box.clientWidth) return;
-      clearInterval(timer);
-      if (window.setCameraPreset.fits) return;
-      const original = window.setCameraPreset;
-      const fitted = preset => {
-        original(preset);
-        const aspect = box.clientWidth / Math.max(1, box.clientHeight);
-        if (aspect >= 0.95) return;
-        const zoom = 0.96 / aspect;
-        if (preset === 'iso') camera.position.set(1.7, 13.5 * zoom, 11.2 * zoom);
-        else if (preset === 'top') camera.position.set(1.7, 17.5 * zoom, 0.01);
-        controls.update();
-      };
-      fitted.fits = true;
-      window.setCameraPreset = fitted;
-      if (box.clientWidth < box.clientHeight) fitted('iso');
-      // Vollbild ändert das Seitenverhältnis: im Hochformat neu einpassen, im Rundgang nicht
-      let full = document.body.classList.contains('hp-3d-fullscreen');
-      new MutationObserver(() => {
-        const now = document.body.classList.contains('hp-3d-fullscreen');
-        if (now === full) return;
-        full = now;
-        setTimeout(() => {
-          const walking = typeof fpvMode !== 'undefined' && fpvMode;
-          if (!walking && box.clientWidth && box.clientWidth < box.clientHeight) fitted('iso');
-        }, 350);
-      }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
-    }, 250);
-  };
   new MutationObserver(() => { layout(); queueLayout(); }).observe(document.body, { attributes: true, attributeFilter: ['data-tab'] });
   layout();
-  nav.addEventListener('click', e => { if (e.target.closest('[data-view="v5"]')) fitHouse(); });
-  if (document.body.dataset.tab === 'v5') fitHouse();
 })();

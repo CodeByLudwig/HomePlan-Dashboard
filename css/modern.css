@@ -213,17 +213,6 @@ html[data-ui="neu"] #mz-cfg-modal .bridge-fields input { min-height:44px; }
 @media (max-width:359px) { html[data-ui="neu"] .hero :is(.hero-page,.hero-greet,.hero-greet span) { font-size:18px !important; } }
 @media (prefers-reduced-motion:reduce) { html[data-ui="neu"] *, html[data-ui="neu"] *::before, html[data-ui="neu"] *::after { transition:none !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; } }
 
-/* ── 3D-Haus ── */
-html[data-ui="neu"] #hp-3d-root .device-badge .blinds-pct { color:#f1f5f9 !important; }
-/* 3D-Leiste: läuft sie über, bleibt der Anfang erreichbar */
-html[data-ui="neu"] #hp-3d-root #top-overlay { justify-content:flex-start !important; max-width:calc(100% - 24px) !important; overflow-x:auto; scrollbar-width:none; }
-html[data-ui="neu"] #hp-3d-root #top-overlay > * { flex:0 0 auto; }
-@media (min-width:769px) and (max-width:1699px) { html[data-ui="neu"] body:not(.hp-3d-fullscreen) #hp-3d-root #top-overlay .dock-btn { padding:8px 10px; } }
-@media (min-width:769px) and (max-width:1399px) { html[data-ui="neu"] body:not(.hp-3d-fullscreen) #hp-3d-root #top-overlay .btn-text { display:none; } html[data-ui="neu"] body:not(.hp-3d-fullscreen) #hp-3d-root #top-overlay .dock-btn { width:44px; height:44px; padding:0; justify-content:center; } }
-@media (max-width:768px) {
-  html[data-ui="neu"] #hp-3d-root #top-overlay { width:calc(100% - 16px); gap:0 !important; padding:4px !important; }
-  html[data-ui="neu"] #hp-3d-root #top-overlay > .dock-btn { flex:1 1 0; min-width:28px; width:auto; height:40px; padding:0; border-radius:12px; border-color:transparent; background:none; }
-}
 /* Feste Pastellfarben aus dem JS auf Weiß lesbar machen */
 html[data-ui="neu"][data-theme="light"] :is(.p-row > span:last-child,.attn-ok .attn-ic)[style*="#86efac"], html[data-ui="neu"][data-theme="light"] .p-row > span[style*="134, 239, 172"], html[data-ui="neu"][data-theme="light"] .attn-ic[style*="134, 239, 172"] { color:#15803d !important; }
 

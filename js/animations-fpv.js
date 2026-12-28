@@ -958,6 +958,9 @@ function toggleFPVMode(forceState) {
     if (fpvPrevCamPos && fpvPrevTarget) {
       camera.position.copy(fpvPrevCamPos);
       controls.target.copy(fpvPrevTarget);
+      // Blickrichtung sofort übernehmen, sonst bleiben die Schilder an den Stellen aus dem Rundgang
+      controls.update();
+      camera.updateMatrixWorld(true);
     }
     if (btn) btn.classList.remove('active');
     if (hud) hud.style.display = 'none';

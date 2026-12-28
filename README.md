@@ -4,6 +4,7 @@
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-WebSocket%20%26%20REST-18BCF2?logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
 [![Three.js](https://img.shields.io/badge/Three.js-r128-000000?logo=threedotjs)](https://threejs.org/)
 [![PWA Ready](https://img.shields.io/badge/PWA-Ready-5A0FC8)](https://web.dev/progressive-web-apps/)
+[![Version](https://img.shields.io/badge/Version-2.0.0-2563EB)](CHANGELOG.md)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
 **HomePlan** vereint ein modernes **2D Smart-Home-Dashboard** und ein interaktives **3D-Hausmodell (Three.js + Grundriss-Editor)** in einer einzigen Web-App – **ohne `<iframe>`**, mit gemeinsamer **Homey Pro & Home Assistant Multi-Bridge**, zentralen Einstellungen, Dark/Light/Auto-Mode, Homey-Insights-Charts und iPhone-/PWA-Optimierung.
@@ -12,6 +13,8 @@
 
 ## ✨ Features
 
+- **Neues Design (2.0):** Oberfläche mit SVG-Symbolen, farbigen Zuständen, Hell/Dunkel und eigenem Layout für Handy, Tablet und PC.
+- **KI-Assistent:** „Frag dein Zuhause“ mit Chat, Suche (Strg+K), MCP-Servern, mehreren Anbietern (z. B. Claude, Groq) und Live-Sprachmodus. Das Mikrofon braucht am Handy eine https-Adresse.
 - **Alles in einer App (ohne `<iframe>`):**
   - **2D-Dashboard** (*Übersicht*, *Räume*, *Energie & Charts*, *Medien & System*, *Sicherheit*) startet sofort ohne Verzögerung.
   - **Natives 3D-Haus** (*3D-Haus*-Tab) wird erst bei Bedarf per Lazy-Loading geladen – inkl. 3D-Kamera-Presets, **First-Person-Rundgang**, **4-Schritte-Haus-Editor** und **3D-Vollbildmodus**.
@@ -40,7 +43,10 @@ homeplan/
 ├── index.html            # Einheitliche App (2D-Dashboard + natives #hp-3d-root Canvas)
 ├── css/
 │   ├── dashboard.css     # 2D-Dashboard, Dark/Light/Mobile, Modals & 3D-Overlay-Styles
-│   └── 3d.css            # Scoped 3D-Szene, Editor & HUD Styles
+│   ├── 3d.css            # Scoped 3D-Szene, Editor & HUD Styles
+│   ├── modern.css        # Neues Design: Raster, Kopf, Navigation, Kacheln
+│   ├── modern-popups.css # Neues Design: Popups, Suche, KI-Assistent
+│   └── modern-3d.css     # Neues Design: 3D-Haus
 ├── js/
 │   ├── dashboard.js      # 2D-Dashboard, Lazy-3D-Loader, Insights, Media, Roborock & Multi-Bridge
 │   ├── i18n.js           # Mehrsprachigkeit (DE / EN)
@@ -49,11 +55,14 @@ homeplan/
 │   ├── ha-connector.js   # Home Assistant Connector
 │   ├── homey-api.js      # 3D Homey/HA Sync & HUD
 │   ├── animations-fpv.js # Render-Loop & First-Person-Rundgang
-│   └── house-editor.js   # 3D-Haus-Editor
+│   ├── house-editor.js   # 3D-Haus-Editor
+│   ├── smart-enhancements.js # KI-Assistent, Moods, Cover-Sync, Heatmap, Wetter
+│   └── modern*.js        # Verhalten des neuen Designs (Dashboard, KI, 3D)
 ├── server.js             # Optionaler Node.js Server (/api/config, /api/proxy, /api/bootstrap.js)
 ├── deploy.py             # FTP-Deploy-Script für Homey Micro Web Server
 ├── sync-3d.py            # Überträgt den 3D-Teil nach ../homeplan-3d (--check = nur anzeigen)
 ├── release.py            # Release: Homey-Upload, 3D-Abgleich und GitHub-Push (oder Release.bat)
+├── CHANGELOG.md          # Änderungen je Version
 ├── config.example.json   # Vorlage für Multi-Bridge config.json
 ├── manifest.webmanifest  # PWA-Manifest
 └── sw.js                 # Service Worker (Network-First)
