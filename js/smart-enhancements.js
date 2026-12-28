@@ -6,7 +6,39 @@
   'use strict';
 
   function getSmartCfg() {
-    return window.HOMEPLAN_LOCAL?.smartConfig || {};
+    return window.HOMEPLAN_LOCAL?.smartConfig || autoSmartCfg();
+  }
+
+  // Ohne local/custom.js: Lichter, Rollläden und Fernseher aus den gefundenen Geräten (Homey und Home Assistant) ableiten
+  let autoCfg = {};
+  let autoCfgAt = 0;
+  let zoneNames = null;
+  function autoSmartCfg() {
+    const st = window.MZ_DASH?.state;
+    if (!st || Date.now() - autoCfgAt < 5000) return autoCfg;
+    const homey = Object.values(st.devices || {}).filter(d => d?.id && d.capabilitiesObj);
+    const ha = Object.values(st.haEntities || {}).filter(e => e?.entity_id && e.state !== 'unavailable');
+    if (!homey.length && !ha.length) return autoCfg;
+    autoCfgAt = Date.now();
+    if (homey.length && !zoneNames) {
+      zoneNames = {};
+      window.MZ_DASH.restApi('/api/manager/zones/zone').then(z => { zoneNames = z || {}; autoCfgAt = 0; }).catch(() => {});
+    }
+    const cls = d => d.virtualClass || d.class;
+    const fromHomey = d => {
+      const room = zoneNames?.[d.zone]?.name;
+      return { id: d.id, name: room && !d.name.toLowerCase().includes(room.toLowerCase()) ? `${d.name} (${room})` : d.name };
+    };
+    const fromHa = kind => ha.filter(e => e.entity_id.startsWith(`${kind}.`)).map(e => ({ id: e.entity_id, name: e.attributes?.friendly_name || e.entity_id }));
+    const lights = homey.filter(d => cls(d) === 'light' && d.capabilitiesObj.onoff);
+    autoCfg = {
+      lampDevices: [...lights.map(fromHomey), ...fromHa('light')],
+      blindsDevices: [...homey.filter(d => d.capabilitiesObj.windowcoverings_set).map(fromHomey), ...fromHa('cover')],
+      mediaDevices: homey.filter(d => ['tv', 'amplifier'].includes(cls(d)) && d.capabilitiesObj.onoff).map(fromHomey),
+      moodLights: lights.filter(d => d.capabilitiesObj.light_hue || d.capabilitiesObj.light_temperature)
+        .map(d => ({ ...fromHomey(d), whiteOnly: !d.capabilitiesObj.light_hue, hasTemp: Boolean(d.capabilitiesObj.light_temperature) }))
+    };
+    return autoCfg;
   }
 
   function svgIco(id, cls = '') {

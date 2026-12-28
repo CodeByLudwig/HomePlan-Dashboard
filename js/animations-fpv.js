@@ -492,6 +492,7 @@ function updateLabels(force = false) {
 
 function animate() {
   requestAnimationFrame(animate);
+  if (document.body.classList.contains('n-locked')) return; // Sperrbildschirm liegt darüber
   if (document.hidden) return; // Wenn Tab im Hintergrund ist: Render-Schleife pausieren (0% GPU/CPU!)
   const now = performance.now();
   const dt = Math.min(0.1, (now - lastFrameTime) / 1000);

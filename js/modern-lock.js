@@ -85,6 +85,7 @@
     state('music', playing.length ? t('Läuft', 'Playing') : t('Aussuchen', 'Pick'), playing.length);
     state('ask', t('Fragen', 'Ask'));
     state('night', 'Check');
+    $('[data-lk="night"]').hidden = !c.lamps?.length && !blinds.length;
     const pic = (playing.length && cards.get(playing[0].id)?.querySelector('img')?.getAttribute('src')) || '';
     const back = $('.lk-back');
     if (back.dataset.pic !== pic) { back.dataset.pic = pic; back.style.backgroundImage = pic ? `url("${pic.replace(/["\\]/g, '')}")` : ''; back.classList.toggle('is-on', !!pic); }

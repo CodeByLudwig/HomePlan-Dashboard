@@ -1,6 +1,13 @@
 # Änderungen
 
-## 2.1.0
+## 2.2.0
+
+### Neu
+- Wandtablet-Modus unter Einstellungen → Allgemein: sperrt nach einer Pause von selbst, wird nachts dunkel und lädt sich einmal pro Nacht frisch. Gilt nur für das jeweilige Gerät.
+- Das 3D-Haus pausiert, solange der Sperrbildschirm davorliegt.
+- Ohne `local/custom.js` erkennen Assistent, Moods und Sperrbildschirm Lichter und Rollläden jetzt selbst.
+
+## 2.1.0 – 28.12.2026
 
 ### Neu
 - „Musik aussuchen“ im Medien-Tab und an jeder Musik-Kachel: Songs, Künstler und Alben suchen, auf einem Echo oder Spotify-Gerät starten und dort steuern (Pause, vor, zurück, Zufall, Wiederholen, Lautstärke).

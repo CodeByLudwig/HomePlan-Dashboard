@@ -4,7 +4,7 @@
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-WebSocket%20%26%20REST-18BCF2?logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
 [![Three.js](https://img.shields.io/badge/Three.js-r128-000000?logo=threedotjs)](https://threejs.org/)
 [![PWA Ready](https://img.shields.io/badge/PWA-Ready-5A0FC8)](https://web.dev/progressive-web-apps/)
-[![Version](https://img.shields.io/badge/Version-2.1.0-2563EB)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Version-2.2.0-2563EB)](CHANGELOG.md)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
 **HomePlan** vereint ein modernes **2D Smart-Home-Dashboard** und ein interaktives **3D-Hausmodell (Three.js + Grundriss-Editor)** in einer einzigen Web-App – **ohne `<iframe>`**, mit gemeinsamer **Homey Pro & Home Assistant Multi-Bridge**, zentralen Einstellungen, Dark/Light/Auto-Mode, Homey-Insights-Charts und iPhone-/PWA-Optimierung.
@@ -87,6 +87,11 @@ node server.js
 
 ### Konfiguration (`config.json`)
 Kopiere `config.example.json` nach `config.json` und trage dort deine Homey-/Home-Assistant-Zugangsdaten ein (`config.json` und `local/` stehen in `.gitignore` und werden nicht in Git eingecheckt).
+
+Mehr brauchst du nicht: Lichter, Rollläden, Fernseher, Echos und Spotify-Geräte findet HomePlan selbst. Dein 3D-Haus baust du beim ersten Start im Grundriss-Editor. Wer Kacheln und Gerätelisten genau festlegen will, legt sie in `local/custom.js` als `window.HOMEPLAN_LOCAL` ab.
+
+### Wandtablet
+Unter **Einstellungen → Allgemein → Wandtablet** sperrt sich das Dashboard nach einer Pause von selbst und wird nachts dunkel. Die Einstellung gilt nur für das jeweilige Gerät.
 
 ---
 
