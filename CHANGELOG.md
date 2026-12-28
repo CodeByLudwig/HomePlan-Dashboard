@@ -1,5 +1,18 @@
 # Änderungen
 
+## 2.5.0 – 28.12.2026
+
+### Neu
+- Eigene Lampenformen im 3D-Haus: Über `window.HOMEPLAN_SHAPES` in `local/custom.js` bekommt jedes Gerät auf Wunsch sein eigenes Modell statt der Standardform.
+
+### Schneller
+- Die Zeitreise läuft ohne Hänger. Die Grafikkarte wird einmal beim Start vorbereitet (mit Fortschritt in Prozent), Schatten und Himmel werden beim Abspielen seltener neu berechnet.
+- Lange Verläufe werden schneller durchsucht.
+
+### Behoben
+- Die Zeitreise lief nicht los, wenn man den Zeitraum schon während des Ladens gewechselt hat.
+- Runde Formen und Blätter haben im 3D-Haus keine Schattenstreifen mehr.
+
 ## 2.4.2 – 28.12.2026
 
 ### Behoben

@@ -69,6 +69,7 @@
   let glow = [];
   let focus = null;
   let load = 0;
+  let autoplay = false; // soll nach dem Laden weiterlaufen
   const saved = {};
 
   const LAMP = ['light', 'led', 'panel_leds', 'nanoleaf'];
@@ -113,6 +114,24 @@
     return new THREE.Color(...stops[i][1].map((v, k) => (stops[i - 1][1][k] + (v - stops[i - 1][1][k]) * f) / 255));
   };
 
+  // Letzter Eintrag bis zum Zeitpunkt x
+  const before = (list, x) => {
+    let lo = 0;
+    let hi = list.length;
+    while (lo < hi) { const m = (lo + hi) >> 1; if (list[m].t <= x) lo = m + 1; else hi = m; }
+    return lo - 1;
+  };
+  // Wie viele Lampen im Zeitraum höchstens gleichzeitig an waren
+  const mostLamps = () => {
+    const lamps = links.filter(l => l.obj.isLampSource).map(l => seen(l));
+    const times = new Set([data.from]);
+    lamps.flat().forEach(k => data.changes(k).forEach(e => times.add(e.t)));
+    data.segs.forEach(s => { if (s.start > data.from) times.add(s.start); });
+    let most = 0;
+    times.forEach(x => { most = Math.max(most, lamps.filter(keys => keys.some(k => data.at(k, x) === true)).length); });
+    return most;
+  };
+
   // ── Haus auf den Zeitpunkt T stellen ────────────────────────────────────
   const paintHouse = () => {
     links.forEach(l => {
@@ -147,7 +166,10 @@
         for (const c of ['alarm_motion', 'alarm_presence']) {
           const key = `${g.link.dev}:${c}`;
           if (data.at(key, T) === true) { o = 0.42; break; }
-          const past = data.changes(key).filter(e => e.t <= T && e.v === false).at(-1);
+          const list = data.changes(key);
+          let i = before(list, T);
+          while (i >= 0 && list[i].v !== false) i--;
+          const past = list[i];
           if (past) o = Math.max(o, 0.36 * Math.max(0, 1 - (T - past.t) / (days * 600000)));
         }
       }
@@ -175,8 +197,7 @@
     const w = window.HomePlanSky?.at(T);
     $('.tm-wx').textContent = w ? `${Math.round(w.temp)}° ${w.code === 0 ? t('Klar', 'Clear') : { rain: t('Regen', 'Rain'), snow: t('Schnee', 'Snow'), fog: t('Nebel', 'Fog'), cloudy: t('Bewölkt', 'Cloudy'), clear: t('Heiter', 'Fair') }[window.HomePlanSky.kind(w.code)]}` : '';
     const list = focus ? events.filter(e => e.link === focus) : events;
-    let i = list.length;
-    while (i > 0 && list[i - 1].t > T) i--;
+    const i = before(list, T) + 1;
     const show = list.slice(Math.max(0, i - 2), i).reverse();
     const key = `${focus?.id}|${show.map(e => e.t + e.link.id).join()}`;
     if (key === textKey) return;
@@ -228,9 +249,16 @@
     g.fillStyle = fill;
     g.fill();
     for (let x = 0; x < w; x += 2) {
-      const known = moves.some(k => data.at(k, at(x)) !== undefined);
+      const T0 = at(x);
+      const T1 = at(x + 2);
+      const known = moves.some(k => data.at(k, T0) !== undefined);
       if (!known) { if (x % 6 === 0) { g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(x, h - 5, 2, 2); } continue; }
-      const busy = moves.some(k => data.at(k, at(x)) === true || data.changes(k).some(e => e.v && e.t >= at(x) && e.t < at(x + 2)));
+      const busy = moves.some(k => {
+        if (data.at(k, T0) === true) return true;
+        const list = data.changes(k);
+        for (let i = before(list, T1 - 1); i >= 0 && list[i].t >= T0; i--) if (list[i].v) return true;
+        return false;
+      });
       if (busy) { g.fillStyle = '#5ccbff'; g.fillRect(x, h - 7, 2, 6); }
     }
     const steps = days === 1 ? 4 : days === 3 ? 6 : 7;
@@ -289,11 +317,13 @@
   };
   const setPlay = p => {
     playing = p;
+    autoplay = p;
     const b = $('.tm-play');
     b.innerHTML = p ? I.pause : I.play;
     b.setAttribute('aria-label', p ? t('Anhalten', 'Pause') : t('Abspielen', 'Play'));
   };
-  async function fetchData(keep) {
+  // Lädt den Verlauf. play = danach loslaufen, auch wenn zwischendurch der Zeitraum gewechselt wurde
+  async function fetchData(keep, play) {
     const mine = ++load;
     bar.classList.add('is-loading');
     bar.querySelectorAll('[data-days]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.days) === days)));
@@ -309,10 +339,19 @@
     buildGlow();
     if (!keep) T = d.from;
     textKey = '';
-    bar.classList.remove('is-loading');
+    const note = $('.tm-log');
+    await window.HomePlanFast?.prepare?.(mostLamps(), p => { if (mine === load && on) note.innerHTML = `<div class="tm-ev"><span>${t('Bereite das Haus vor…', 'Preparing the house…')} ${Math.round(p * 100)} %</span></div>`; });
+    if (mine !== load || !on) return;
+    textKey = '';
     paintTrack();
     show();
     frame(true);
+    // Zwei Bilder abwarten: Hier baut die Grafikkarte einmal alles auf, danach läuft es ohne Aussetzer
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    if (mine !== load || !on) return;
+    bar.classList.remove('is-loading');
+    lastFrame = 0;
+    if (play) setPlay(true);
   }
   async function enter() {
     if (on) return exit();
@@ -329,8 +368,9 @@
     btn.setAttribute('aria-pressed', 'true');
     bar.hidden = false;
     $('.tm-log').innerHTML = `<div class="tm-ev"><span>${t('Hole den Verlauf…', 'Loading history…')}</span></div>`;
-    await fetchData(false);
-    if (on && data) { setPlay(true); requestAnimationFrame(loop); }
+    requestAnimationFrame(loop);
+    autoplay = true;
+    await fetchData(false, true);
   }
   function exit() {
     if (!on) return;
@@ -347,6 +387,7 @@
     data = null;
     frame(false);
     thaw();
+    window.HomePlanFast?.release?.();
   }
 
   let lastFrame = 0;
@@ -381,7 +422,7 @@
   bar.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
-    if (b.dataset.days) { days = Number(b.dataset.days); setPlay(false); return fetchData(true); }
+    if (b.dataset.days) { const go = autoplay; days = Number(b.dataset.days); setPlay(false); autoplay = go; return fetchData(Boolean(data), go); }
     const a = b.dataset.tm;
     if (a === 'exit') exit();
     else if (a === 'play') { if (!data) return; if (!playing && T >= data.to - 1000) T = data.from; lastFrame = 0; setPlay(!playing); }

@@ -110,7 +110,7 @@
     }
     return logs;
   };
-  const pool = async (jobs, n = 5) => {
+  const pool = async (jobs, n = 8) => {
     const list = [...jobs];
     await Promise.all(Array.from({ length: n }, async () => { while (list.length) { try { await list.shift()(); } catch {} } }));
   };
@@ -131,12 +131,13 @@
     if (dash()?.state?.token) {
       let list = [];
       try { list = await allLogs(); } catch {}
-      await pool(list.filter(l => l.type === 'boolean' && caps.includes(l.cap)).map(l => async () => {
+      const jobs = list.filter(l => l.type === 'boolean' && caps.includes(l.cap)).map(l => async () => {
         const ev = await insight(l.id, l.cap);
         // 50 Einträge = abgeschnitten, davor ist nichts bekannt
         homey.set(`${l.id}:${l.cap}`, { ev, since: ev.length >= 50 ? ev[0].t : (ev.length ? 0 : Infinity) });
-      }));
-      if (temps) await pool(list.filter(l => l.cap === 'measure_temperature').map(l => async () => { heat.set(l.id, await insight(l.id, l.cap, days > 1 ? 'last7Days' : 'last24Hours')); }));
+      });
+      if (temps) jobs.push(...list.filter(l => l.cap === 'measure_temperature').map(l => async () => { heat.set(l.id, await insight(l.id, l.cap, days > 1 ? 'last7Days' : 'last24Hours')); }));
+      await pool(jobs);
     }
     let segs = [];
     const mineEv = new Map();
@@ -150,7 +151,15 @@
         mineEv.get(e.k).push(e);
       });
     } catch {}
-    const segAt = T => segs.find(s => T >= s.start && T <= s.end + GAP);
+    const segAt = T => {
+      let lo = 0;
+      let hi = segs.length;
+      while (lo < hi) { const m = (lo + hi) >> 1; if (segs[m].start <= T) lo = m + 1; else hi = m; }
+      // Abschnitte können sich leicht überlappen
+      for (let i = lo - 1; i >= 0 && i >= lo - 3; i--) if (T <= segs[i].end + GAP) return segs[i];
+      return undefined;
+    };
+    const starts = new Set(segs.map(s => s.start));
 
     // Wert zum Zeitpunkt T, undefined = nicht bekannt
     const at = (key, T) => {
@@ -166,14 +175,20 @@
       return i >= 0 && ev[i].t >= s.start ? ev[i].v : undefined;
     };
     // Echte Wechsel im Zeitraum. Der Stand beim Start des Mitschreibers ist kein Wechsel.
+    const known = new Map();
     const changes = key => {
+      if (!known.has(key)) known.set(key, findChanges(key));
+      return known.get(key);
+    };
+    const findChanges = key => {
       const h = homey.get(key);
       const since = h ? h.since : Infinity;
-      const mine = (mineEv.get(key) || []).filter((e, i, a) => e.t < since && i > 0 && a[i - 1].v !== e.v && !segs.some(s => s.start === e.t));
+      const mine = (mineEv.get(key) || []).filter((e, i, a) => e.t < since && i > 0 && a[i - 1].v !== e.v && !starts.has(e.t));
       return [...mine, ...(h?.ev || [])].filter(e => e.t >= from && e.t <= to);
     };
     const temp = (id, T) => { const ev = heat.get(id); const i = ev ? upTo(ev, T) : -1; return i >= 0 && T - ev[i].t < 3 * 3600000 ? ev[i].v : undefined; };
-    return { from, to, at, changes, temp, segs, homey, keys: () => [...new Set([...homey.keys(), ...mineEv.keys()])] };
+    const all = [...new Set([...homey.keys(), ...mineEv.keys()])];
+    return { from, to, at, changes, temp, segs, homey, keys: () => all };
   }
 
   // Wer oder was hat geschaltet?

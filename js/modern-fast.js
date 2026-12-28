@@ -21,7 +21,52 @@
   }, 100);
 
   // ── Schatten ────────────────────────────────────────────────────────────
-  let shadowKey = '';
+  // Lampenschatten hängen nur vom Haus ab, der Sonnenschatten auch vom Sonnenstand. Jede Lampe wird deshalb nur neu gerechnet, wenn es nötig ist.
+  let houseShadow = '';
+  let sunShadow = '';
+  let sunAt = 0;
+  const cast = new Map(); // Lampe → hatte sie beim letzten Bild schon Schatten?
+  // Die Zahl der Lampen mit Schatten steckt fest in den Shadern: Ändert sie sich, baut die Grafikkarte alle neu (Hänger bis zu Sekunden).
+  // Die Zeitreise hält sie deshalb fest: ausgeschaltete Lampen füllen auf, über CAP hinaus bekommen nur die hellsten einen Schatten.
+  const CAP = 5;
+  let held3d = 0;
+  let ready3d = false; // erstes Bild der Zeitreise rechnet alle Schatten auf einmal
+  const due3d = new Set();
+  // Bereitet die Grafikkarte darauf vor, ein Material nach dem anderen, damit die Seite dabei nicht einfriert
+  let busy3d = 0;
+  fast.prepare = async (n, tell) => {
+    const mine = ++busy3d; // solange nicht zeichnen, sonst baut das nächste Bild alles auf einmal
+    balanceTo(Math.max(1, Math.min(CAP, n)));
+    const list = [];
+    const seen = new Set();
+    scene.traverseVisible(o => { if (o.material && !Array.isArray(o.material) && o.layers.test(camera.layers) && !seen.has(o.material)) { seen.add(o.material); list.push(o); } });
+    const lights = [];
+    scene.traverseVisible(o => { if (o.isLight) lights.push(o); });
+    let t0 = performance.now();
+    for (let i = 0; i < list.length && busy3d === mine; i++) {
+      renderer.compile({ isScene: true, fog: scene.fog, environment: scene.environment, traverseVisible: f => lights.forEach(f), traverse: f => f(list[i]) }, camera);
+      if (performance.now() - t0 < 30) continue;
+      tell?.((i + 1) / list.length);
+      await new Promise(r => requestAnimationFrame(r));
+      t0 = performance.now();
+    }
+    if (busy3d === mine) busy3d = 0;
+    fast.wake();
+  };
+  // Zeitreise zu Ende: Schatten wieder nur für Lampen, die an sind
+  fast.release = () => { busy3d = 0; balanceTo(0); };
+  const lampLights = () => Object.values(deviceObjects).filter(o => o.isLampSource && o.light?.isLight);
+  const balanceTo = n => { held3d = n; balance(); fast.wake(); };
+  const balance = () => {
+    const list = lampLights();
+    // Zuerst Lampen, die an sind (die hellsten), dann solche, die schon Schatten haben
+    const rank = o => (o.data.on ? 1000 + o.light.intensity : o.light.castShadow ? 1 : 0);
+    const pick = held3d ? new Set([...list].sort((a, b) => rank(b) - rank(a)).slice(0, held3d)) : null;
+    list.forEach(o => {
+      const want = pick ? pick.has(o) : Boolean(o.data.on);
+      if (o.light.castShadow !== want) o.light.castShadow = want;
+    });
+  };
   const moving = () => Object.values(apartmentDoors).some(d => d.pivot && typeof d.targetRot === 'number' && Math.abs(d.targetRot - d.pivot.rotation.y) > 0.002)
     || (window.windowShutters || []).some(w => w.targetPosition !== w.position);
   const vacuum = () => Object.values(deviceObjects).some(o => o.data?.type === 'vacuum' && o.data.on);
@@ -29,12 +74,27 @@
   fast.shadows = now => {
     renderer.shadowMap.autoUpdate = false;
     const p = dirLight.position;
-    let lamps = '';
-    for (const id in deviceObjects) lamps += deviceObjects[id].light?.castShadow ? 1 : 0;
-    const key = [p.x.toFixed(1), p.y.toFixed(1), p.z.toFixed(1), lamps, houseRoot.children.length, moving() || editing() || vacuum() ? now : ''].join('|');
-    if (key === shadowKey) return;
-    shadowKey = key;
-    renderer.shadowMap.needsUpdate = true;
+    const blinds = (window.windowShutters || []).map(w => w.position.toFixed(2)).join();
+    // Rollläden ändern am Lampenschatten kaum etwas, in der Zeitreise zählt dort nur die Sonne
+    const house = [houseRoot.uuid, houseRoot.children.length, held3d ? '' : blinds, moving() || editing() || vacuum() ? now : ''].join('|');
+    const sun = [p.x.toFixed(1), p.y.toFixed(1), p.z.toFixed(1), blinds].join('|');
+    if (held3d) balance();
+    const all = house !== houseShadow;
+    houseShadow = house;
+    let any = all;
+    lampLights().forEach(({ light }) => {
+      const on = light.castShadow;
+      light.shadow.autoUpdate = false;
+      if (!on) due3d.delete(light); else if (all || !cast.get(light)) due3d.add(light);
+      cast.set(light, on);
+    });
+    // In der Zeitreise nur zwei Lampen je Bild, sonst ruckelt es beim Rollladenwechsel. Die hellen zuerst.
+    [...due3d].sort((a, b) => b.intensity - a.intensity).slice(0, held3d && ready3d ? 2 : Infinity).forEach(light => { due3d.delete(light); light.shadow.needsUpdate = true; any = true; });
+    ready3d = held3d > 0;
+    // In der Zeitreise wandert die Sonne ständig: höchstens 4 Schattenbilder je Sekunde
+    dirLight.shadow.autoUpdate = false;
+    if (all || (sun !== sunShadow && (!held3d || now - sunAt > 250))) { sunShadow = sun; sunAt = now; dirLight.shadow.needsUpdate = true; any = true; }
+    if (any) renderer.shadowMap.needsUpdate = true;
   };
 
   // ── Wann ein neues Bild nötig ist ───────────────────────────────────────
@@ -50,6 +110,7 @@
   const RATIO = [1.5, 1, 0.8];
   let step = 0;
   fast.due = now => {
+    if (busy3d) return false;
     if (!fast.on || window.HomePlanModel?.on) return true;
     const c = camera.position;
     const t = controls.target;

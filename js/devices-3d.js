@@ -211,6 +211,7 @@ function createDeviceLights() {
         light = new THREE.PointLight(dev.color, dev.on ? maxIntensity : 0, effectiveDist, 1.6);
         light.position.set(...dev.pos);
         light.castShadow = false;
+        light.shadow.normalBias = 0.02; // keine Streifen auf Blättern und runden Polstern
         scene.add(light);
       } else {
         light = { intensity: 0, color: new THREE.Color(dev.color), castShadow: false, position: new THREE.Vector3(...dev.pos) };
@@ -241,7 +242,11 @@ function createDeviceLights() {
         opacity: dev.on ? glowOpacityOn : 0.14
       });
 
-      if (dev.type === 'tv') {
+      // Eigene Lampenform aus local/custom.js
+      const ownShape = window.HOMEPLAN_SHAPES?.[dev.id];
+      if (ownShape) {
+        glowMesh = ownShape(glowMat, dev);
+      } else if (dev.type === 'tv') {
         // 65" LG OLED evo G-Series (Gallery Edition / One Wall Design: 1,44m breit × 0,81m hoch × 2,4cm flach bündig an der Wand)
         glowMesh = new THREE.Group();
 

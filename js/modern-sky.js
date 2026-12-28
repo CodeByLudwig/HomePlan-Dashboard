@@ -213,6 +213,7 @@
   let kind = 'clear';
   let key = '';
   let houseKey = null;
+  let drawn = 0;
   // mode kommt vom Wetterknopf im 3D-Haus: auto, rain, snow, off
   sky.apply = (mode, heat, force) => {
     if (typeof dirLight === 'undefined') return 0;
@@ -232,8 +233,17 @@
     const box = document.getElementById('canvas-container');
     if (box && box.dataset.weather !== kind) box.dataset.weather = kind;
 
-    const k = [Math.floor(T / 20000), kind, code, cloud, sky.north, heat, (window.windowShutters || []).map(s => s.position.toFixed(2)).join()].join('|');
+    // Nebel nie ganz entfernen, nur auf 0 stellen: An/Aus würde alle Shader neu bauen
+    const fog = { fog: [0x64748b, 0.034], rain: [0x16203a, 0.012], snow: [0x475569, 0.012] }[kind] || [0x0c0f16, 0];
+    if (!scene.fog) scene.fog = new THREE.FogExp2(fog[0], fog[1]);
+    scene.fog.color.setHex(fog[0]);
+    scene.fog.density = fog[1];
+
+    const k = [Math.floor(T / (past ? 60000 : 20000)), kind, code, cloud, sky.north, heat, (window.windowShutters || []).map(s => s.position.toFixed(2)).join()].join('|');
     if (!force && k === key) return;
+    // In der Zeitreise ändert sich der Himmel sonst in jedem Bild
+    if (!force && past && performance.now() - drawn < 100) return;
+    drawn = performance.now();
     key = k;
     const { alt, az } = sky.sun(T);
     const deg = alt / RAD;
@@ -257,13 +267,6 @@
     }
     dirLight.target.position.set(1.7, 0, 1);
     dirLight.target.updateMatrixWorld();
-
-    const fog = { fog: [0x64748b, 0.034], rain: [0x16203a, 0.012], snow: [0x475569, 0.012] }[kind];
-    if (fog) {
-      if (!scene.fog) scene.fog = new THREE.FogExp2(fog[0], fog[1]);
-      scene.fog.color.setHex(fog[0]);
-      scene.fog.density = fog[1];
-    } else scene.fog = null;
 
     paintSky(deg, kind === 'off' ? 'clear' : kind, kind === 'off' ? 0 : cloud, kind === 'off' ? 0 : code);
     paintRays(dir, heat ? 0 : Math.min(1, day * 1.6) * (kind === 'clear' || kind === 'off' ? dim : dim * 0.35), warm);
