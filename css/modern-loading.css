@@ -58,17 +58,30 @@ html[data-ui="neu"].n-wait :is(.s2-c, .rt-t, .fc-now b, .mz-vent-stat b, #mz-her
 .nm-shelf.is-wait { overflow: hidden; } .nm-shelf.is-wait > div { flex: 0 0 128px; } .nm-shelf.is-wait .sk { height: 128px; border-radius: 16px; } .nm-shelf.is-wait .sk + .sk { height: 13px; width: 78%; margin-top: 10px; border-radius: 7px; }
 
 /* ── 3D-Haus: ein Haus zeichnet sich, dann geht das Licht an ── */
-html[data-ui="neu"] .mz-3d-loader { gap: 18px; background: radial-gradient(70% 60% at 50% 42%, #14245a, #060a1a 78%); color: #c3cfee; font-size: 15px; }
-.n-haus { width: 112px; height: 94px; overflow: visible; fill: none; stroke: #9cc0ff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-.n-haus path { stroke-dasharray: 1; animation: n-haus 3s ease-in-out infinite; }
-.n-haus rect { fill: #ffd166; stroke: none; animation: n-licht 3s ease-in-out infinite; } .n-haus rect + rect { animation-delay: .22s; }
-@keyframes n-haus { 0% { stroke-dashoffset: 1; opacity: 1; } 42%, 86% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
-@keyframes n-licht { 0%, 44% { opacity: 0; } 56%, 86% { opacity: 1; } 100% { opacity: 0; } }
+html[data-ui="neu"] .mz-3d-loader { z-index: 60; gap: 18px; background: radial-gradient(70% 60% at 50% 42%, #14245a, #060a1a 78%); color: #c3cfee; font-size: 15px; }
+/* Nur transform und opacity: Das läuft auf der Grafikeinheit und stockt nicht, während das 3D-Haus aufgebaut wird.
+   Jede Ebene schiebt sich ins Bild, ihr Inhalt schiebt gegen, so wirkt es wie gezeichnet */
+.n-haus { position: relative; display: block; width: 120px; height: 100px; animation: nh-weg 2.4s linear infinite; }
+.n-haus i { position: absolute; inset: 0; overflow: hidden; animation: nh-hoch 2.4s ease-in-out infinite; will-change: transform; }
+.n-haus svg { display: block; width: 100%; height: 100%; fill: none; stroke: #9cc0ff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; animation: nh-runter 2.4s ease-in-out infinite; will-change: transform; }
+.n-haus i:nth-child(2) { animation-name: nh-rechts; } .n-haus i:nth-child(2) svg { animation-name: nh-links; }
+.n-haus i:nth-child(3) { animation-name: nh-tuer; } .n-haus i:nth-child(3) svg { animation-name: nh-tuer-gegen; }
+.n-haus b { position: absolute; left: 32px; top: 52px; width: 16px; height: 16px; border-radius: 2px; background: #ffd166; box-shadow: 0 0 16px rgb(255 209 102 / .55); animation: nh-licht 2.4s infinite; will-change: opacity; }
+.n-haus b + b { left: 72px; animation-name: nh-licht2; }
+@keyframes nh-weg { 0%, 88% { opacity: 1; } 99%, 100% { opacity: 0; } }
+@keyframes nh-hoch { 0% { transform: translateY(100%); } 17%, 100% { transform: none; } }
+@keyframes nh-runter { 0% { transform: translateY(-100%); } 17%, 100% { transform: none; } }
+@keyframes nh-rechts { 0%, 11% { transform: translateX(-100%); } 32%, 100% { transform: none; } }
+@keyframes nh-links { 0%, 11% { transform: translateX(100%); } 32%, 100% { transform: none; } }
+@keyframes nh-tuer { 0%, 28% { transform: translateY(100%); } 39%, 100% { transform: none; } }
+@keyframes nh-tuer-gegen { 0%, 28% { transform: translateY(-100%); } 39%, 100% { transform: none; } }
+@keyframes nh-licht { 0%, 38% { opacity: 0; } 46%, 100% { opacity: 1; } }
+@keyframes nh-licht2 { 0%, 43% { opacity: 0; } 51%, 100% { opacity: 1; } }
+html[data-ui="neu"] .mz-3d-loader.done { visibility: hidden; transition: opacity .35s ease, visibility 0s .35s; }
 
 @media (max-width: 1000px) { .na-plan.is-wait > span.sk { margin-top: 2px; } }
 @media (max-width: 700px) { .na-plan .na-week .sk { width: 32px; height: 32px; } }
 @media (max-width: 700px) { .pl-week > div:nth-child(n + 5) { display: none; } }
 @media (prefers-reduced-motion: reduce) {
   .sk::after, .n-astro::before, .az-pic.is-busy::after, .h-plot.is-wait::after, .az-star *, .n-haus *, :is(.na-plan, .az-nights, .az-strip, .fo-grid, .pl-pic) img, html[data-ui="neu"].n-wait * { animation: none !important; }
-  .n-haus path { stroke-dashoffset: 0; }
 }

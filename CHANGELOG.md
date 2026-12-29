@@ -1,5 +1,13 @@
 # Änderungen
 
+## 2.9.1 – 29.12.2026
+
+### Geändert
+- Das 3D-Haus öffnet beim ersten Mal deutlich schneller: Die Grafikkarte bereitet Materialien und Licht im Hintergrund vor.
+
+### Behoben
+- Das kleine Haus beim Laden zeichnet sich von Anfang an flüssig, statt erst zu hängen. In schmalen Fenstern liegt die Info-Leiste nicht mehr darüber.
+
 ## 2.9.0 – 29.12.2026
 
 ### Neu

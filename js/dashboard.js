@@ -2258,6 +2258,12 @@
     if (hp3dState === 'loading') return;
     hp3dState = 'loading';
     const loaderEl = document.getElementById('hp-3d-loading');
+    // Erst die Ladeanimation zeigen, dann laden. Der Zeitgeber hilft, wenn der Tab im Hintergrund ist
+    await new Promise(r => {
+      setTimeout(r, 400);
+      requestAnimationFrame(() => Promise.all((loaderEl?.getAnimations?.({ subtree: true }) || []).map(x => x.ready)).catch(() => {}).then(() => setTimeout(r, 100)));
+    });
+    window.HomePlanFast?.hold(true);
     try {
       sync3dBridgeConfig();
       const v = '262d38c3a9';
@@ -2288,8 +2294,9 @@
       if (typeof window.connectToHomeAssistant === 'function' && state.haUrl && state.haToken) {
         window.connectToHomeAssistant(true);
       }
-      hp3dState = 'ready';
       if (typeof window.initSmart3D === 'function') window.initSmart3D();
+      await window.HomePlanFast?.warm();
+      hp3dState = 'ready';
       if (loaderEl) loaderEl.classList.add('done');
       maybeShowHouseWizard();
       if (typeof window.renderRoomsFrom3D === 'function') window.renderRoomsFrom3D();
@@ -2298,6 +2305,7 @@
       setTimeout(() => window.dispatchEvent(new Event('resize')), 180);
     } catch (e) {
       console.error('3D load error:', e);
+      window.HomePlanFast?.hold(false);
       hp3dState = 'idle';
       if (loaderEl) loaderEl.innerHTML = '<span>Fehler beim Laden der 3D-Ansicht</span>';
     }

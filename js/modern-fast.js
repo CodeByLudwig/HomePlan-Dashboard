@@ -53,6 +53,70 @@
     if (busy3d === mine) busy3d = 0;
     fast.wake();
   };
+  // ── Erstes Öffnen ──
+  // Das Übersetzen der Shader hält sonst die ganze Grafikausgabe an, auch die Ladeanimation. Deshalb erst alle gleichzeitig
+  // im Hintergrund übersetzen lassen und warten. Danach holt three.js sie fertig aus dem Zwischenspeicher des Browsers.
+  let warming = false; // solange wird nicht gezeichnet
+  const breathe = () => new Promise(r => { requestAnimationFrame(() => r()); setTimeout(r, 100); });
+  fast.hold = on => { warming = on; };
+  fast.warm = async () => {
+    warming = true;
+    const until = performance.now() + 8000;
+    const gl = renderer.getContext();
+    const programs = [];
+    const check = renderer.debug.checkShaderErrors;
+    try {
+      window.updateSmart3D?.(0); // legt beim ersten Mal noch Teile an
+      scene.updateMatrixWorld(true);
+      const items = new Map();
+      const lights = [];
+      scene.traverseVisible(o => {
+        if (o.isLight) lights.push(o);
+        else if (o.material && o.layers.test(camera.layers)) [].concat(o.material).forEach(m => { if (!items.has(m)) items.set(m, o); });
+      });
+      const compile = o => renderer.compile({ isScene: true, fog: scene.fog, environment: scene.environment, traverseVisible: f => lights.forEach(f), traverse: f => f(o) }, camera);
+      const DONE = gl.getExtension('KHR_parallel_shader_compile')?.COMPLETION_STATUS_KHR;
+      let t0 = performance.now();
+      if (DONE) {
+        // Probelauf: three.js stößt das Übersetzen an, bekommt auf Rückfragen aber keine Antwort, denn die würde warten
+        const quick = f => {
+          gl.getProgramParameter = (p, what) => (what === gl.LINK_STATUS ? true : 0);
+          gl.deleteProgram = p => { programs.push(p); };
+          renderer.debug.checkShaderErrors = false;
+          try { f(); } finally { delete gl.getProgramParameter; delete gl.deleteProgram; renderer.debug.checkShaderErrors = check; }
+        };
+        const fresh = new Map();
+        for (const [m, o] of items) {
+          // Kopie, damit das echte Material unberührt bleibt
+          const copy = m.clone();
+          ['onBeforeCompile', 'customProgramCacheKey'].forEach(k => { if (Object.prototype.hasOwnProperty.call(m, k)) copy[k] = m[k]; });
+          fresh.set(copy, o);
+          const own = o.material;
+          quick(() => { o.material = copy; try { compile(o); } finally { o.material = own; } });
+          if (performance.now() - t0 > 12) { await breathe(); t0 = performance.now(); }
+        }
+        quick(() => fresh.forEach((_, copy) => copy.dispose()));
+        while (performance.now() < until && !programs.every(p => gl.getProgramParameter(p, DONE))) await new Promise(r => setTimeout(r, 30));
+      }
+      t0 = performance.now();
+      const pictures = new Set();
+      items.forEach((o, m) => MAPS.forEach(k => { if (m[k]?.isTexture && m[k].image && m[k].version > 0) pictures.add(m[k]); }));
+      for (const job of [...[...items.values()].map(o => () => compile(o)), ...[...pictures].map(x => () => renderer.initTexture(x))]) {
+        if (performance.now() > until) break;
+        job();
+        if (performance.now() - t0 > 12) { await breathe(); t0 = performance.now(); }
+      }
+    } catch (e) {
+      console.warn('Vorbereiten der Grafik übersprungen', e);
+    } finally {
+      programs.forEach(p => gl.deleteProgram(p));
+      warming = false;
+      fast.wake();
+    }
+    // Das erste Bild abwarten, dann darf die Ladeanimation gehen
+    await breathe();
+    await breathe();
+  };
   // Zeitreise zu Ende: Schatten wieder nur für Lampen, die an sind
   fast.release = () => { busy3d = 0; balanceTo(0); };
   const lampLights = () => Object.values(deviceObjects).filter(o => o.isLampSource && o.light?.isLight);
@@ -110,7 +174,7 @@
   const RATIO = [1.5, 1, 0.8];
   let step = 0;
   fast.due = now => {
-    if (busy3d) return false;
+    if (busy3d || warming) return false;
     if (!fast.on || window.HomePlanModel?.on) return true;
     const c = camera.position;
     const t = controls.target;
