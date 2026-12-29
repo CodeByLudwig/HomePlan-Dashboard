@@ -692,17 +692,26 @@
     if (view.move) view.move.ms = 1;
     turnTo({ ...aim(o), fov: max(2, min(50, high / min(1, box.clientWidth / box.clientHeight))) }, 3200);
   };
-  async function enter(id) {
+  // Mehrfach tippen, während das 3D-Haus noch lädt, startet nur einmal
+  let entering = null;
+  const enter = id => (entering ||= begin(id).finally(() => { entering = null; }));
+  async function begin(id) {
+    if (view.on && document.body.dataset.tab !== 'v5') exit();
     if (view.on) return;
     if (document.body.dataset.tab !== 'v5') document.querySelector('.nav button[data-view="v5"]')?.click();
-    for (let i = 0; i < 200 && !(typeof camera !== 'undefined' && document.getElementById('hp-3d-loading')?.classList.contains('done')); i++) await new Promise(r => setTimeout(r, 100));
-    if (typeof camera === 'undefined' || view.on) return;
+    // data-tab zieht erst einen Moment nach dem Tipp nach
+    for (let i = 0; i < 40 && document.body.dataset.tab !== 'v5'; i++) await new Promise(r => setTimeout(r, 50));
+    const until = Date.now() + 90000; // ältere Tablets brauchen für das 3D-Haus lange
+    while (Date.now() < until && document.body.dataset.tab === 'v5' && !(typeof camera !== 'undefined' && document.getElementById('hp-3d-loading')?.classList.contains('done'))) await new Promise(r => setTimeout(r, 100));
+    if (document.body.dataset.tab !== 'v5') return; // inzwischen woanders hingegangen
+    if (typeof camera === 'undefined') { window.showToast?.(t('Das 3D-Haus konnte nicht geladen werden', 'Could not load the 3D house')); return; }
     window.HomePlanTime?.exit();
     window.HomePlanPreview?.exit();
     if (window.HouseEditor?.state?.active) window.HouseEditor.toggle(false);
     if (typeof fpvMode !== 'undefined' && fpvMode) window.toggleFPVMode(false);
     window.closeControlCard?.();
-    await Promise.all([catalog().catch(() => {}), sky.weather().catch(() => {})]);
+    await Promise.all([catalog().catch(() => {}), Promise.race([sky.weather(), new Promise(r => setTimeout(r, 5000))]).catch(() => {})]);
+    if (document.body.dataset.tab !== 'v5') return;
     if (!cat) return window.showToast?.(t('Die Sterne konnten nicht geladen werden', 'Could not load the stars'));
     cam = { p: camera.position.clone(), q: camera.quaternion.clone(), t: controls.target.clone(), fov: camera.fov, enabled: controls.enabled };
     controls.enabled = false;
@@ -772,6 +781,9 @@
     camera.rotation.set(look.pitch, look.yaw, 0, 'YXZ');
     camera.updateMatrixWorld();
   };
+
+  // Anderer Reiter: gleich beenden. Die Bildschleife ruht dort und würde es nicht merken, dann ginge der nächste Aufruf ins Leere
+  new MutationObserver(() => { if (view.on && document.body.dataset.tab !== 'v5') exit(); }).observe(document.body, { attributes: true, attributeFilter: ['data-tab'] });
 
   if (root && dock) {
     btn.type = 'button';

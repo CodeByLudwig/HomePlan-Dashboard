@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.11.4 – 29.12.2026
+
+### Behoben
+- „Im Himmel zeigen“ öffnet die Sternansicht auch dann, wenn der Wetterdienst nicht antwortet.
+- Wer während des Ladens zurückgeht und ein anderes Ziel wählt, landet jetzt beim zuletzt gewählten.
+- Die Sternansicht wartet auf langsamen Tablets länger auf das 3D-Haus und meldet, wenn es nicht geladen werden kann.
+
 ## 2.11.3 – 29.12.2026
 
 ### Behoben
