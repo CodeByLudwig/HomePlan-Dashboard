@@ -603,6 +603,7 @@
     fly = { t: performance.now(), ms, a: { ...look }, b: { yaw: look.yaw + dy, pitch: to.pitch, fov: to.fov ?? look.fov } };
     window.HomePlanFast?.wake(ms + 300);
   };
+  let fold = null; // klappt das Fenster ein und aus
   const info = o => {
     const tip = $('.as-sel');
     if (!o) { tip.innerHTML = `<span>${t('Ziehen: umsehen. Mit zwei Fingern oder dem Mausrad: näher ran. Antippen zeigt, was es ist.', 'Drag to look around. Pinch or scroll to zoom. Tap to identify.')}</span>`; return; }
@@ -717,7 +718,7 @@
     // Tagsüber gleich in die nächste dunkle Stunde springen
     setT(dark ? now : (rep.clear?.[0] ?? rep.dark[0]?.T ?? (rep.from + rep.to) / 2), dark);
     fill();
-    window.HomePlanTime?.frame?.(true, bar);
+    fold(matchMedia('(max-width: 700px)').matches);
     compute(view.T);
     const first = place3d.dso.find(o => o.id === (id || rep.picks[0]?.id));
     const to = first && first.v[1] > 0.1 ? aim(first) : { yaw: PI, pitch: 0.7 };
@@ -784,7 +785,7 @@
     bar.hidden = true;
     bar.setAttribute('aria-label', t('Sternenhimmel', 'Night sky'));
     bar.innerHTML = `
-      <div class="as-head"><i class="as-dot" aria-hidden="true"></i><div><b></b><span></span></div><button type="button" class="tm-now" data-as="exit">${t('Fertig', 'Done')}</button></div>
+      <div class="as-head"><i class="as-dot" aria-hidden="true"></i><div><b></b><span></span></div><button type="button" class="as-fold" data-as="fold"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><button type="button" class="tm-now" data-as="exit">${t('Fertig', 'Done')}</button></div>
       <div class="as-picks" role="group" aria-label="${t('Gute Ziele', 'Good targets')}"></div>
       <div class="as-sel" role="status"></div>
       <div class="as-row"><b class="as-when"></b><button type="button" data-as="now" hidden>${t('Jetzt', 'Now')}</button><button type="button" data-as="lines" aria-pressed="true">${t('Sternbilder', 'Constellations')}</button></div>
@@ -792,10 +793,31 @@
       <div class="tm-scale" aria-hidden="true"></div>
       <div class="tm-hint"><i class="is-cloud"></i>${t('Wolken', 'Clouds')}<i class="is-moon"></i>${t('Mond', 'Moon')}<i class="is-clear"></i>${t('Beste Zeit', 'Best time')}</div>`;
     root.append(bar);
+    // Einklappen: Pfeil, Tippen auf den Kopf oder Wischen nach unten. Am Handy startet das Fenster klein
+    fold = on => {
+      bar.classList.toggle('is-fold', on);
+      const b = $('.as-fold');
+      b.setAttribute('aria-expanded', String(!on));
+      b.setAttribute('aria-label', on ? t('Ziele und Uhrzeit zeigen', 'Show targets and time') : t('Einklappen', 'Collapse'));
+      if (!view.on) return;
+      if (!on) paintNight();
+      window.HomePlanTime?.frame?.(true, bar);
+      window.HomePlanFast?.wake();
+    };
+    let from = null;
+    bar.addEventListener('pointerdown', e => { from = e.target.closest(bar.classList.contains('is-fold') ? '.as-head, .as-sel' : '.as-head') && !e.target.closest('button, input') ? e.clientY : null; });
+    addEventListener('pointercancel', () => { from = null; });
+    addEventListener('pointerup', e => {
+      if (from === null) return;
+      const d = e.clientY - from;
+      from = null;
+      fold(d > 24 ? true : d < -24 ? false : !bar.classList.contains('is-fold'));
+    });
     bar.addEventListener('click', e => {
       const b = e.target.closest('button');
       if (!b) return;
       if (b.dataset.as === 'exit') exit();
+      else if (b.dataset.as === 'fold') fold(!bar.classList.contains('is-fold'));
       else if (b.dataset.foto) showFoto(Number(b.dataset.foto));
       else if (b.dataset.as === 'foto') window.HomePlanFotos?.large(view.sel.id);
       else if (b.dataset.as === 'fit') { const x = $('.as-fit'); if (x.firstChild) x.replaceChildren(); else window.HomePlanFotos?.adjust(x, view.sel); window.HomePlanTime?.frame?.(true, bar); }

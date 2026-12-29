@@ -174,6 +174,15 @@ html[data-ui="neu"] #hp-3d-root :is(.as-picks,.ty-picks) button[aria-pressed="tr
 html[data-ui="neu"] #hp-3d-root .as-row button { min-height: 38px; padding: 0 14px; border: 0; border-radius: 999px; background: rgb(255 255 255 / .08); font-size: 13px; font-weight: 650; }
 html[data-ui="neu"] #hp-3d-root .as-row button[aria-pressed="true"] { background: rgb(96 140 255 / .38); }
 html[data-ui="neu"] #hp-3d-root .as-row button[hidden] { display: none; }
+/* Eingeklappt bleiben nur der Kopf und das angetippte Objekt stehen */
+.as-head { touch-action: none; cursor: pointer; }
+html[data-ui="neu"] #hp-3d-root .as-fold { flex: none; display: grid; place-items: center; width: 40px; height: 40px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 50%; background: rgb(255 255 255 / .1); }
+.as-fold svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .25s; } .is-fold .as-fold svg { transform: rotate(180deg); }
+.n3-stars.is-fold > :not(.as-head, .as-sel), .n3-stars.is-fold .as-sel:not(:has(b)), .n3-stars.is-fold .as-head span { display: none; }
+.n3-stars.is-fold .as-head { align-items: center; } .n3-stars.is-fold .as-head .as-dot { margin-top: 0; } .n3-stars.is-fold .as-sel { min-height: 0; margin: 8px 0 2px; touch-action: none; cursor: pointer; }
+html[data-ui="neu"] #hp-3d-root .n3-stars.is-fold:has(.as-sel b):not([hidden], :has(.as-fit > *)) { display: flex; align-items: center; gap: 12px; }
+.n3-stars.is-fold:has(.as-sel b):not(:has(.as-fit > *)) .as-sel { flex: 1; min-width: 0; margin: 0; } .n3-stars.is-fold:has(.as-sel b):not(:has(.as-fit > *)) .as-head { order: 1; } .n3-stars.is-fold:has(.as-sel b):not(:has(.as-fit > *)) .as-head > :is(i, div) { display: none; }
+.n3-stars.is-fold .as-sel b { font-size: 15.5px; }
 .n3-stars .tm-hint i { margin-left: 8px; }
 .n3-stars .tm-hint i:first-child { margin-left: 0; }
 .tm-hint .is-cloud { background: rgb(200 210 230 / .7); }

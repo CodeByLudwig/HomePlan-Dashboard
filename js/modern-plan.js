@@ -152,30 +152,38 @@
       const show = () => {
         const T = from + (to - from) * input.value / 1000;
         const x = X(T);
-        const m = S.moon(T).alt * DEG;
+        const moon = S.moon(T);
+        const m = moon.alt * DEG;
         const cover = at ? Math.round(Math.max(0, Math.min(1, at(x))) * 100) : null;
-        const alt = o ? S.place(o.ra, o.dec, T).alt * DEG : -1;
+        const aimed = o && S.place(o.ra, o.dec, T);
+        const alt = o ? aimed.alt * DEG : -1;
+        const gap = o ? Math.round(Math.acos(Math.max(-1, Math.min(1, Math.sin(aimed.alt) * Math.sin(moon.alt) + Math.cos(aimed.alt) * Math.cos(moon.alt) * Math.cos(aimed.az - moon.az)))) * DEG) : 0;
         const sun = sky.sun(T).alt * DEG;
         line.setAttribute('x1', x); line.setAttribute('x2', x);
         disc.setAttribute('transform', `translate(${x.toFixed(1)} ${Y(m).toFixed(1)})`);
         disc.style.opacity = m < 0 ? 0 : at && Y(m) > top(x) ? 0.62 : 1;
         dot.setAttribute('cx', x); dot.setAttribute('cy', Y(alt)); dot.style.opacity = alt < 0 ? 0 : 1;
-        const say = [cover === null ? '' : t(`${cover} % Wolken`, `${cover}% cloud`), sun > -12 ? t('noch zu hell', 'still too bright') : '', o ? (alt < 0 ? t(`${o.name} noch nicht zu sehen`, `${o.name} not visible`) : t(`${o.name} ${Math.round(alt)}° hoch`, `${o.name} ${Math.round(alt)}° up`)) : '', m < 0 ? t('kein Mond', 'no moon') : t(`Mond ${Math.round(m)}° hoch`, `moon ${Math.round(m)}° up`)].filter(Boolean);
+        const say = [cover === null ? '' : t(`${cover} % Wolken`, `${cover}% cloud`), sun > -12 ? t('noch zu hell', 'still too bright') : '', o ? (alt < 0 ? t(`${o.name} noch nicht zu sehen`, `${o.name} not visible`) : t(`${o.name} ${Math.round(alt)}° hoch`, `${o.name} ${Math.round(alt)}° up`)) : '', m < 0 ? t('kein Mond', 'no moon') : t(`Mond ${Math.round(m)}° hoch`, `moon ${Math.round(m)}° up`) + (alt < 0 ? '' : t(`, ${gap}° vom Ziel entfernt`, `, ${gap}° from the target`))].filter(Boolean);
         box.querySelector('.pl-read').innerHTML = `<b>${clock(T)}</b>${say.map(s => `<span>${esc(s)}</span>`).join('')}`;
         input.setAttribute('aria-valuetext', `${clock(T)}, ${say.join(', ')}`);
       };
-      const go = e => { const b = input.getBoundingClientRect(); input.value = Math.round(Math.max(0, Math.min(1, (e.clientX - b.left) / b.width)) * 1000); show(); };
-      input.addEventListener('input', show);
+      const keep = () => { spot = from + (to - from) * input.value / 1000; show(); };
+      const go = e => { const b = input.getBoundingClientRect(); input.value = Math.round(Math.max(0, Math.min(1, (e.clientX - b.left) / b.width)) * 1000); keep(); };
+      input.addEventListener('input', keep);
       input.addEventListener('pointerdown', go);
       input.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || e.buttons) go(e); });
       const now = Date.now();
-      const T0 = !n && now > from && now < to ? now : o ? o.at : (from + to) / 2;
+      const T0 = spot ?? (!n && now > from && now < to ? now : o ? o.at : (from + to) / 2);
       input.value = Math.round((T0 - from) / (to - from) * 1000);
       show();
     };
     return { html, wire };
   };
-  const bars = l => l.map(o => `<span>${disc(o)}<em>${o.n ? new Date(o.from).toLocaleDateString(loc, { weekday: 'short' }).replace('.', '') : t('Heute', 'Now')}</em></span>`).join('');
+  // Acht Nächte zum Antippen, hervorgehoben ist die mit der besten Aussicht
+  const bars = (l, top) => l.map(o => {
+    const dark = !o.known ? t('offen', 'open') : o.hours >= 0.9 ? `${num(o.hours, 0)} h<i> ${t('klar', 'clear')}</i>` : `${o.cloud} %<i> ${t('Wolken', 'cloud')}</i>`;
+    return `<button type="button" class="${o.n === top ? 'is-top' : ''}" data-at="${o.n}"><em>${o.n ? new Date(o.from).toLocaleDateString(loc, { weekday: 'short' }).replace('.', '') : t('Heute', 'Now')}</em>${disc(o)}<small>${dark}</small></button>`;
+  }).join('');
 
   // Eine Nacht auswerten. Gibt es genug klare Stunden, zählen nur die, sonst die ganze dunkle Zeit
   const plan = async (which = 0) => {
@@ -211,6 +219,9 @@
   // ── Fenster ─────────────────────────────────────────────────────────────
   let dlg = null;
   let which = 0;
+  let aim = ''; // Ziel in der Grafik, sonst das beste
+  let spot = null; // selbst gewählte Uhrzeit, bleibt beim Wechsel des Ziels stehen
+  let jump = false; // von der Startseite mit einem Ziel gekommen: gleich zur Grafik
   let kind = '';
   let data = null;
   let week = null;
@@ -257,13 +268,31 @@
     }
     dlg.querySelector('.pl-head').innerHTML = `<p data-light="${p.good ? (which ? (p.hours >= 3 ? 'green' : 'yellow') : p.rep.light) : p.known ? 'red' : ''}"><i class="as-dot" aria-hidden="true"></i><b>${headline(p)}</b></p><p>${[t(`Mond ${Math.round(p.rep.moon.lit * 100)} %`, `Moon ${Math.round(p.rep.moon.lit * 100)}%`), p.gust > 35 && t(`Böen bis ${Math.round(p.gust)} km/h, Nachführung kann leiden`, `Gusts up to ${Math.round(p.gust)} km/h, guiding may suffer`), p.damp && t('Tau möglich, Heizband einschalten', 'Dew possible, switch on the heater')].filter(Boolean).join(' · ')}</p><div class="pl-night"></div>`;
     const l = p.list.filter(o => !kind || (kind === 'neb' ? o.type === 'em' || o.type === 'ref' : o.type === kind)).slice(0, 12);
-    const night = pano(p, which, Math.round(Math.max(300, dlg.querySelector('.pl-night').clientWidth)), l[0]);
-    dlg.querySelector('.pl-night').innerHTML = night.html;
-    night.wire(dlg.querySelector('.pl-night'));
-    out.innerHTML = l.map((o, i) => `<article>${frame(o)}<div class="pl-main"><header><span class="pl-score" style="--p:${o.score}"><b>${o.score}</b></span><div><h3>${esc(o.name)}</h3><small>${esc([o.name === o.id ? '' : o.id, KINDS[o.type]].filter(Boolean).join(', '))}</small></div></header>
+    dlg.querySelector('.pl-night').innerHTML = '<div class="pl-stage"></div>';
+    const row = dlg.querySelector('.pl-aims');
+    row.hidden = l.length < 2;
+    row.innerHTML = l.map(o => `<button type="button" data-aim="${esc(o.id)}"><img ${shot(o)} alt="" decoding="async"><span><b>${esc(o.name)}</b><small>${clock(o.from)}–${clock(o.to)}</small></span></button>`).join('');
+    out.innerHTML = l.map(o => `<article>${frame(o)}<div class="pl-main"><header><span class="pl-score" style="--p:${o.score}"><b>${o.score}</b></span><div><h3>${esc(o.name)}</h3><small>${esc([o.name === o.id ? '' : o.id, KINDS[o.type]].filter(Boolean).join(', '))}</small></div></header>
       <div class="pl-facts"><span><b>${clock(o.from)} ${t('bis', 'to')} ${clock(o.to)}</b></span><span>${t('höchstens', 'up to')} ${Math.round(o.top)}°</span>${o.filter.name ? `<span class="is-filter">${esc(o.filter.name)}</span>` : ''}</div>
-      <p>${esc(why(o, p).join(' '))}</p>${i < 5 ? chartOf(o, p) : ''}<button type="button" data-go="${esc(o.id)}" data-at="${o.at}">${t('Im Himmel zeigen', 'Show in sky')}</button></div></article>`).join('') + `<p class="pl-src">${t('Vorschau: DSS2-Himmelsaufnahmen über CDS Straßburg, Norden oben. Der Rahmen ist dein Bildfeld.', 'Preview: DSS2 sky survey via CDS Strasbourg, north up. The frame is your field of view.')}</p>`;
+      <p>${esc(why(o, p).join(' '))}</p>${chartOf(o, p)}</div><div class="pl-acts"><button type="button" data-go="${esc(o.id)}" data-at="${o.at}">${t('Im Himmel zeigen', 'Show in sky')}</button><button type="button" data-aim="${esc(o.id)}" data-up="1">${t('In der Grafik zeigen', 'Show in chart')}</button></div></article>`).join('') + `<p class="pl-src">${t('Vorschau: DSS2-Himmelsaufnahmen über CDS Straßburg, Norden oben. Der Rahmen ist dein Bildfeld.', 'Preview: DSS2 sky survey via CDS Strasbourg, north up. The frame is your field of view.')}</p>`;
     if (!l.length) out.innerHTML = `<p class="pl-msg">${t('Davon ist in dieser Nacht nichts lange genug zu sehen.', 'Nothing of this kind is visible long enough tonight.')}</p>`;
+    stage(l);
+    if (jump) { jump = false; dlg.querySelector('.pl-head').scrollIntoView(); }
+  };
+  // Die Grafik allein neu zeichnen, die Liste darunter bleibt stehen
+  let shownList = [];
+  const stage = (l = shownList) => {
+    shownList = l;
+    const o = l.find(x => x.id === aim) || l[0];
+    const place = dlg.querySelector('.pl-stage');
+    const night = pano(data, which, Math.round(Math.max(300, place.clientWidth)), o);
+    place.innerHTML = night.html;
+    night.wire(place);
+    dlg.querySelectorAll('[data-aim]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.aim === o?.id)));
+    const row = dlg.querySelector('.pl-aims');
+    const on = row.querySelector('[aria-pressed="true"]');
+    dlg.querySelectorAll('.pl-list article').forEach(a => a.classList.toggle('is-aim', Boolean(a.querySelector('[data-aim][aria-pressed="true"]'))));
+    if (on) row.scrollTo({ left: on.offsetLeft - (row.clientWidth - on.clientWidth) / 2, behavior: 'smooth' });
   };
   const load = async () => { const w = which; data = null; draw(); const p = await plan(w); if (dlg && w === which) { data = p; draw(); } };
   const DIR = [t('S', 'S'), 'SW', 'W', 'NW', 'N', t('NO', 'NE'), t('O', 'E'), t('SO', 'SE')];
@@ -282,8 +311,11 @@
       paint();
     }, 500);
   };
-  function open(night = 0) {
+  function open(night = 0, id = '') {
     if (dlg) return;
+    aim = id;
+    jump = Boolean(id);
+    spot = null;
     which = night;
     kind = '';
     dlg = document.createElement('dialog');
@@ -291,10 +323,10 @@
     dlg.setAttribute('aria-label', t('Zielplaner', 'Target planner'));
     const f = S.field();
     dlg.innerHTML = `<header><div><h2>${t('Wann und was fotografieren?', 'When and what to shoot?')}</h2><small>${esc([cfg.focal && `${cfg.focal} mm`, f && t(`Bildfeld ${num(f[0])}° × ${num(f[1])}°`, `field ${num(f[0])}° × ${num(f[1])}°`), (cfg.filters || []).map(x => x.name).join(', ')].filter(Boolean).join(' · '))}</small></div><button type="button" data-pl="close" class="is-main">${t('Fertig', 'Done')}</button></header>
-      <div class="pl-body"><section class="pl-next" aria-label="${t('Vorhersage', 'Forecast')}"></section><div class="pl-pick"><div role="group" aria-label="${t('Art', 'Type')}">${[['', t('Alles', 'All')], ['neb', t('Nebel', 'Nebulae')], ['gal', t('Galaxien', 'Galaxies')], ['cl', t('Sternhaufen', 'Clusters')]].map(([k, n]) => `<button type="button" data-kind="${k}">${n}</button>`).join('')}</div></div>
-      <details class="pl-view"><summary>${t('Meine Sicht zum Himmel', 'My view of the sky')}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="pl-sight"></div></details><div class="pl-head" role="status"></div><div class="pl-list"></div></div>`;
+      <div class="pl-body"><section class="pl-next" aria-label="${t('Vorhersage', 'Forecast')}"></section>
+      <details class="pl-view"><summary>${t('Meine Sicht zum Himmel', 'My view of the sky')}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="pl-sight"></div></details><div class="pl-head" role="status"></div><div class="pl-pick"><div role="group" aria-label="${t('Art', 'Type')}">${[['', t('Alles', 'All')], ['neb', t('Nebel', 'Nebulae')], ['gal', t('Galaxien', 'Galaxies')], ['cl', t('Sternhaufen', 'Clusters')]].map(([k, n]) => `<button type="button" data-kind="${k}">${n}</button>`).join('')}</div></div><div class="pl-aims" role="group" aria-label="${t('Ziel in der Grafik', 'Target in the chart')}" hidden></div><div class="pl-list"></div></div>`;
     dlg.addEventListener('error', rescue, true);
-    dlg.addEventListener('input', e => { if (e.target.type === 'range') { e.target.previousElementSibling.textContent = `${e.target.value}°`; saveSight({ ...S.sight, min: Number(e.target.value) }); } });
+    dlg.addEventListener('input', e => { if (e.target.closest('.pl-sight')) { e.target.previousElementSibling.textContent = `${e.target.value}°`; saveSight({ ...S.sight, min: Number(e.target.value) }); } });
     dlg.addEventListener('click', async e => {
       const d = e.target.closest('button')?.dataset;
       if (!d) return;
@@ -303,10 +335,11 @@
         const b = e.target.closest('button');
         const on = b.closest('article').classList.toggle('is-big');
         b.setAttribute('aria-expanded', String(on));
+        b.closest('article').scrollIntoView({ block: 'nearest' });
         const o = data?.list.find(x => x.id === d.big);
         // Erst scharf austauschen, wenn das große Bild da ist
         if (on && o && !b.dataset.sharp) { b.dataset.sharp = 1; const big = new Image(); big.onload = () => { b.querySelector('img').src = big.src; }; big.src = `${CDS}&ra=${o.ra}&dec=${o.dec}&fov=${wide(o)}&width=1200&height=800`; }
-      } else if (d.night) { which = Number(d.night); load(); } else if (d.kind !== undefined) { kind = d.kind; draw(); } else if (d.dir) { const i = Number(d.dir); const z = S.sight.zu; saveSight({ ...S.sight, zu: z.includes(i) ? z.filter(x => x !== i) : [...z, i] }); drawSight(); } else if (d.go) { dlg.close(); await S.enter(); S.showTarget(d.go, Number(d.at)); }
+      } else if (d.aim) { aim = d.aim; stage(); if (d.up) dlg.querySelector('.pl-head').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); } else if (d.night) { which = Number(d.night); spot = null; load(); } else if (d.kind !== undefined) { kind = d.kind; draw(); } else if (d.dir) { const i = Number(d.dir); const z = S.sight.zu; saveSight({ ...S.sight, zu: z.includes(i) ? z.filter(x => x !== i) : [...z, i] }); drawSight(); } else if (d.go) { dlg.close(); await S.enter(); S.showTarget(d.go, Number(d.at)); }
     });
     dlg.addEventListener('close', () => { dlg.remove(); dlg = null; });
     document.body.append(dlg);
@@ -325,7 +358,7 @@
   box.className = 'na-plan';
   box.hidden = true;
   box.addEventListener('error', rescue, true);
-  box.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); open(Number(b.dataset.at) || 0); });
+  box.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); open(Number(b.dataset.at) || 0, b.dataset.id); });
   // Platzhalter in der Form des fertigen Planers, bis Wetter und Ziele berechnet sind
   const lines = (...w) => w.map(([b, h]) => `<span class="sk" style="width:${b};height:${h}px"></span>`).join('');
   const orbs = n => '<span class="sk is-round"></span>'.repeat(n);
@@ -334,7 +367,7 @@
     const c = sky.coords();
     if (!home || box.innerHTML || (c.lat === 51.16 && c.lon === 10.45)) return;
     box.classList.add('is-wait');
-    box.innerHTML = `<button type="button" class="na-next" disabled aria-label="${t('Vorhersage lädt', 'Loading forecast')}"><span>${lines(['min(260px, 80%)', 17], ['min(380px, 100%)', 13])}</span><span class="na-week">${orbs(NIGHTS)}</span></button><span class="sk"></span>${`<button type="button" disabled aria-hidden="true"><span class="sk is-pic"></span><span>${lines(['80%', 14], ['60%', 11])}</span></button>`.repeat(3)}`;
+    box.innerHTML = `<div class="na-say" role="status" aria-label="${t('Vorhersage lädt', 'Loading forecast')}">${lines(['min(260px, 80%)', 20], ['min(380px, 100%)', 14])}</div><div class="na-week">${`<div>${orbs(1)}</div>`.repeat(NIGHTS)}</div>${'<span class="sk na-ziel"></span>'.repeat(3)}`;
     box.hidden = false;
     home.append(box);
   }, 50);
@@ -349,7 +382,8 @@
     const p = await plan();
     const l = await outlook();
     const x = nextNight(l);
-    box.innerHTML = `<button type="button" class="na-next" data-at="${x.o?.n ?? x.at ?? 0}"><span><b>${x.title}</b><small>${x.text}</small></span><span class="na-week" aria-hidden="true">${bars(l)}</span></button><span>${p.good ? t('Heute Nacht lohnt sich', 'Worth shooting tonight') : t('Falls es aufreißt', 'If it clears up')}</span>${p.list.slice(0, 3).map(o => `<button type="button"><img ${shot(o)} alt="" decoding="async"><span><b>${esc(o.name)}</b><small>${esc([`${clock(o.from)}–${clock(o.to)}`, o.filter.name].filter(Boolean).join(', '))}</small></span></button>`).join('')}<button type="button" class="is-all">${t('Alle Ziele', 'All targets')}</button>`;
+    const top = x.o?.n ?? x.at;
+    box.innerHTML = `<div class="na-say"><b>${x.title.replace(/(\d\.) /g, '$1\u00a0')}</b> <small>${x.text}</small></div><div class="na-week${x.o ? ` is-${x.o.level}` : ''}" role="group" aria-label="${t('Die nächsten Nächte', 'The next nights')}">${bars(l, top)}</div>${p.list.slice(0, 3).map(o => `<button type="button" class="na-ziel" data-id="${esc(o.id)}"><img ${shot(o)} alt="" decoding="async"><span><b>${esc(o.name)}</b><small>${clock(o.from)}–${clock(o.to)}${o.filter.name ? `<i>, ${esc(o.filter.name)}</i>` : ''}</small></span></button>`).join('')}<button type="button" class="is-all">${t('Alle Ziele', 'All targets')}</button>`;
     box.classList.remove('is-wait');
     box.hidden = !p.list.length;
     if (box.parentElement !== home) home.append(box);

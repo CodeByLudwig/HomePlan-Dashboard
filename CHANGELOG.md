@@ -1,5 +1,19 @@
 # Änderungen
 
+## 2.10.0 – 29.12.2026
+
+### Neu
+- Zielplaner: Jedes Ziel der Liste lässt sich in der Grafik mit Mond und Wolken anzeigen, die gewählte Uhrzeit bleibt beim Wechsel stehen. Dazu steht der Abstand zwischen Ziel und Mond.
+- Die acht Nächte und die Ziele auf der Startseite öffnen den Planer direkt an der passenden Stelle.
+- Das Fenster der Sternansicht lässt sich einklappen, per Pfeil, Tippen oder Wischen. Am Handy startet es klein.
+
+### Geändert
+- Der Astro-Block der Startseite ist neu gestaltet und am Handy deutlich kompakter.
+- Die Zielkarten einer Reihe sind gleich hoch, ihre Knöpfe stehen nebeneinander.
+
+### Behoben
+- Ziehen in der Grafik des Zielplaners hat unbemerkt „Freie Sicht ab“ verstellt.
+
 ## 2.9.3 – 29.12.2026
 
 ### Geändert
