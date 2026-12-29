@@ -59,48 +59,72 @@
   let warming = false; // solange wird nicht gezeichnet
   const breathe = () => new Promise(r => { requestAnimationFrame(() => r()); setTimeout(r, 100); });
   fast.hold = on => { warming = on; };
+  const things = () => {
+    const items = new Map();
+    const lights = [];
+    scene.traverseVisible(o => {
+      if (o.isLight) lights.push(o);
+      else if (o.material && o.layers.test(camera.layers)) [].concat(o.material).forEach(m => { if (!items.has(m)) items.set(m, o); });
+    });
+    return { items, compile: o => renderer.compile({ isScene: true, fog: scene.fog, environment: scene.environment, traverseVisible: f => lights.forEach(f), traverse: f => f(o) }, camera) };
+  };
+  // Übersetzt alle Shader für n Lampen mit Schatten im Hintergrund und wartet, bis sie fertig sind
+  const translate = async (n, until) => {
+    const gl = renderer.getContext();
+    const DONE = gl.getExtension('KHR_parallel_shader_compile')?.COMPLETION_STATUS_KHR;
+    if (!DONE) return true; // geht hier nur mit kurzem Hänger
+    const { items, compile } = things();
+    const programs = [];
+    // Probelauf: three.js stößt das Übersetzen an, bekommt auf Rückfragen aber keine Antwort, denn die würde warten
+    const quick = f => {
+      const check = renderer.debug.checkShaderErrors;
+      const lamps = lampLights();
+      const was = lamps.map(o => o.light.castShadow);
+      lamps.forEach((o, i) => { o.light.castShadow = i < n; });
+      gl.getProgramParameter = (p, what) => (what === gl.LINK_STATUS ? true : 0);
+      gl.deleteProgram = p => { programs.push(p); };
+      renderer.debug.checkShaderErrors = false;
+      try { f(); } finally {
+        delete gl.getProgramParameter;
+        delete gl.deleteProgram;
+        renderer.debug.checkShaderErrors = check;
+        lamps.forEach((o, i) => { o.light.castShadow = was[i]; });
+      }
+    };
+    const copies = [];
+    let ready = false;
+    try {
+      let t0 = performance.now();
+      for (const [m, o] of items) {
+        // Kopie, damit das echte Material unberührt bleibt
+        const copy = m.clone();
+        ['onBeforeCompile', 'customProgramCacheKey'].forEach(k => { if (Object.prototype.hasOwnProperty.call(m, k)) copy[k] = m[k]; });
+        copies.push(copy);
+        const own = o.material;
+        quick(() => { o.material = copy; try { compile(o); } finally { o.material = own; } });
+        if (performance.now() - t0 > 8) { await breathe(); t0 = performance.now(); }
+      }
+    } finally {
+      quick(() => copies.forEach(c => c.dispose()));
+      while (performance.now() < until && !programs.every(p => gl.getProgramParameter(p, DONE))) await new Promise(r => setTimeout(r, 30));
+      // Zu viele Schatten schafft nicht jede Grafikkarte: Dann schlägt das Übersetzen fehl und die Stufe wird nicht benutzt
+      ready = programs.every(p => gl.getProgramParameter(p, DONE) && gl.getProgramParameter(p, gl.LINK_STATUS));
+      programs.forEach(p => gl.deleteProgram(p));
+    }
+    return ready;
+  };
   fast.warm = async () => {
     warming = true;
     const until = performance.now() + 8000;
-    const gl = renderer.getContext();
-    const programs = [];
-    const check = renderer.debug.checkShaderErrors;
     try {
       window.updateSmart3D?.(0); // legt beim ersten Mal noch Teile an
       scene.updateMatrixWorld(true);
-      const items = new Map();
-      const lights = [];
-      scene.traverseVisible(o => {
-        if (o.isLight) lights.push(o);
-        else if (o.material && o.layers.test(camera.layers)) [].concat(o.material).forEach(m => { if (!items.has(m)) items.set(m, o); });
-      });
-      const compile = o => renderer.compile({ isScene: true, fog: scene.fog, environment: scene.environment, traverseVisible: f => lights.forEach(f), traverse: f => f(o) }, camera);
-      const DONE = gl.getExtension('KHR_parallel_shader_compile')?.COMPLETION_STATUS_KHR;
-      let t0 = performance.now();
-      if (DONE) {
-        // Probelauf: three.js stößt das Übersetzen an, bekommt auf Rückfragen aber keine Antwort, denn die würde warten
-        const quick = f => {
-          gl.getProgramParameter = (p, what) => (what === gl.LINK_STATUS ? true : 0);
-          gl.deleteProgram = p => { programs.push(p); };
-          renderer.debug.checkShaderErrors = false;
-          try { f(); } finally { delete gl.getProgramParameter; delete gl.deleteProgram; renderer.debug.checkShaderErrors = check; }
-        };
-        const fresh = new Map();
-        for (const [m, o] of items) {
-          // Kopie, damit das echte Material unberührt bleibt
-          const copy = m.clone();
-          ['onBeforeCompile', 'customProgramCacheKey'].forEach(k => { if (Object.prototype.hasOwnProperty.call(m, k)) copy[k] = m[k]; });
-          fresh.set(copy, o);
-          const own = o.material;
-          quick(() => { o.material = copy; try { compile(o); } finally { o.material = own; } });
-          if (performance.now() - t0 > 12) { await breathe(); t0 = performance.now(); }
-        }
-        quick(() => fresh.forEach((_, copy) => copy.dispose()));
-        while (performance.now() < until && !programs.every(p => gl.getProgramParameter(p, DONE))) await new Promise(r => setTimeout(r, 30));
-      }
-      t0 = performance.now();
+      balance();
+      await translate(level, until);
+      const { items, compile } = things();
       const pictures = new Set();
       items.forEach((o, m) => MAPS.forEach(k => { if (m[k]?.isTexture && m[k].image && m[k].version > 0) pictures.add(m[k]); }));
+      let t0 = performance.now();
       for (const job of [...[...items.values()].map(o => () => compile(o)), ...[...pictures].map(x => () => renderer.initTexture(x))]) {
         if (performance.now() > until) break;
         job();
@@ -109,13 +133,35 @@
     } catch (e) {
       console.warn('Vorbereiten der Grafik übersprungen', e);
     } finally {
-      programs.forEach(p => gl.deleteProgram(p));
       warming = false;
       fast.wake();
     }
     // Das erste Bild abwarten, dann darf die Ladeanimation gehen
     await breathe();
     await breathe();
+  };
+  // Ohne Zeitreise gilt dasselbe in Stufen: Platz für 3 Lampen, dann für 6, darüber genau so viele, wie an sind. Eine Lampe leuchtet
+  // deshalb sofort auf. Reicht der Platz nicht, übersetzt die Grafikkarte die nächste Stufe im Hintergrund, und so lange haben nur die
+  // hellsten Lampen einen Schatten. Zurück geht es bis zum Neuladen nicht.
+  let level = 0;
+  let goal = 0; // daran wird gerade gearbeitet
+  const done = new Set(); // Stufen, die fertig übersetzt sind
+  const failed = new Set();
+  const stage = n => (n <= 3 ? 3 : n <= 6 ? 6 : n);
+  const learn = async n => {
+    goal = n;
+    // Klappt es nicht rechtzeitig, bleibt es bei der jetzigen Stufe
+    try { if (await translate(n, performance.now() + 60000)) done.add(n); } catch (e) { console.warn('Nächste Stufe übersprungen', e); }
+    if (!done.has(n)) failed.add(n);
+    goal = 0;
+    fast.wake();
+  };
+  const climb = list => {
+    const n = Math.min(list.length, stage(list.filter(o => o.data.on).length));
+    if (!level) level = Math.min(6, n); // beim Öffnen übersetzt fast.warm() diese Stufe
+    if (n > level && done.has(n)) level = n;
+    else if (n > level && !goal && !failed.has(n)) learn(n);
+    else if (level === 3 && list.length >= 6 && !goal && !done.has(6) && !failed.has(6)) { goal = 6; setTimeout(() => learn(6), 2500); }
   };
   // Zeitreise zu Ende: Schatten wieder nur für Lampen, die an sind
   fast.release = () => { busy3d = 0; balanceTo(0); };
@@ -125,9 +171,10 @@
     const list = lampLights();
     // Zuerst Lampen, die an sind (die hellsten), dann solche, die schon Schatten haben
     const rank = o => (o.data.on ? 1000 + o.light.intensity : o.light.castShadow ? 1 : 0);
-    const pick = held3d ? new Set([...list].sort((a, b) => rank(b) - rank(a)).slice(0, held3d)) : null;
+    if (!held3d) climb(list);
+    const pick = new Set([...list].sort((a, b) => rank(b) - rank(a)).slice(0, held3d || level));
     list.forEach(o => {
-      const want = pick ? pick.has(o) : Boolean(o.data.on);
+      const want = pick.has(o);
       if (o.light.castShadow !== want) o.light.castShadow = want;
     });
   };
@@ -142,12 +189,11 @@
     // Rollläden ändern am Lampenschatten kaum etwas, in der Zeitreise zählt dort nur die Sonne
     const house = [houseRoot.uuid, houseRoot.children.length, held3d ? '' : blinds, moving() || editing() || vacuum() ? now : ''].join('|');
     const sun = [p.x.toFixed(1), p.y.toFixed(1), p.z.toFixed(1), blinds].join('|');
-    if (held3d) balance();
     const all = house !== houseShadow;
     houseShadow = house;
     let any = all;
-    lampLights().forEach(({ light }) => {
-      const on = light.castShadow;
+    lampLights().forEach(({ light, data }) => {
+      const on = light.castShadow && Boolean(held3d || data.on); // Platzhalter brauchen kein Schattenbild
       light.shadow.autoUpdate = false;
       if (!on) due3d.delete(light); else if (all || !cast.get(light)) due3d.add(light);
       cast.set(light, on);
@@ -175,6 +221,7 @@
   let step = 0;
   fast.due = now => {
     if (busy3d || warming) return false;
+    balance(); // vor jedem Bild, sonst baut die Grafikkarte beim Einschalten alles neu
     if (!fast.on || window.HomePlanModel?.on) return true;
     const c = camera.position;
     const t = controls.target;
@@ -328,5 +375,5 @@
     }
   }
   fast.split = () => { split(); buildAt = 0; };
-  fast.info = () => ({ teile: merged.length, ersetzt: nodes.filter(x => x.mesh).length, stufe: step });
+  fast.info = () => ({ schattenstufe: level, arbeitet: goal, teile: merged.length, ersetzt: nodes.filter(x => x.mesh).length, stufe: step });
 })();

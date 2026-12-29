@@ -1691,6 +1691,7 @@
         body: JSON.stringify({ value: val })
       });
       if (state.devices[devId]?.capabilitiesObj?.[cap]) state.devices[devId].capabilitiesObj[cap].value = val;
+      window.hp3dPush?.();
       renderAll();
     } catch (e) { console.error(e); }
   }
@@ -1834,6 +1835,7 @@
                 state.powerHistory.push({ t: Date.now(), v: state.calcs.gesamt_watt });
                 if (state.powerHistory.length > 120) state.powerHistory.shift();
               }
+              if (/^(onoff|dim|light_|windowcoverings_)/.test(capId)) window.hp3dPush?.();
               renderAll();
             } else {
               fetchRestData();
@@ -2266,7 +2268,7 @@
     window.HomePlanFast?.hold(true);
     try {
       sync3dBridgeConfig();
-      const v = '262d38c3a9';
+      const v = 'c7065c79fd';
       await loadScriptSeq('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');
       await loadScriptSeq('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js');
       if (typeof window.t !== 'function') await loadScriptSeq(`js/i18n.js?v=${v}`);

@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.9.2 – 29.12.2026
+
+### Behoben
+- Lampen leuchten im 3D-Haus sofort auf. Vorher fror das Bild beim Einschalten bis zu mehrere Sekunden ein, weil die Grafikkarte alle Materialien neu übersetzen musste.
+- Lampen, die ausgeschaltet Helligkeit 0 melden, gehen mit ihrer letzten Helligkeit an statt dunkel zu bleiben.
+- Schaltet jemand per Wandschalter, App oder Kachel, zieht das 3D-Haus sofort nach statt erst nach bis zu einer Sekunde.
+
 ## 2.9.1 – 29.12.2026
 
 ### Geändert

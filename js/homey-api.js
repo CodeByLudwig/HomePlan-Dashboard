@@ -780,7 +780,10 @@ function getStatusLabel(dev, state, customText) {
 function applyDeviceState(id, state, customText = null) {
   const obj = deviceObjects[id];
   if (!obj) return;
-  const dimFactor = (typeof obj.dim === 'number') ? obj.dim : 1.0;
+  let dimFactor = (typeof obj.dim === 'number') ? obj.dim : 1.0;
+  // Ausgeschaltete Lampen melden Helligkeit 0. Beim Einschalten gilt die letzte echte, bis der neue Wert da ist
+  if (obj.isLampSource && dimFactor > 0) obj._glow = dimFactor;
+  else if (obj.isLampSource && state) dimFactor = obj._glow || 1.0;
   const colorVal = obj.currentColor || obj.data.color;
 
   // Vermeidet tausende unnötige DOM- & Material-Updates wenn der Zustand unverändert ist
@@ -1388,6 +1391,7 @@ async function sendHomeyCapability(homeyId, capability, value) {
   // Neuen Wert gleich merken, damit das Haus nicht kurz auf den alten zurückspringt
   const known = homeyRawDevicesById?.[homeyId]?.capabilitiesObj?.[capability];
   if (known && /^(onoff|dim|light_|windowcoverings_set)/.test(capability)) known.value = value;
+  lastSend = Date.now();
   const res = await fetch(`${homeyBaseUrl}/api/manager/devices/device/${homeyId}/capability/${capability}`, {
     method: 'PUT',
     headers: {
@@ -1837,6 +1841,19 @@ let lastFullSync = 0;
 let lastSecuritySync = 0;
 const dashIsLive = () => Boolean(window.MZ_DASH?.live?.());
 
+// Meldet das Dashboard eine Änderung (Wandschalter, App, Kachel), zieht das 3D-Haus sofort nach statt erst bei der nächsten Abfrage
+let pushTimer = 0;
+window.hp3dPush = () => {
+  if (pushTimer || !homeyConnected || document.hidden) return;
+  pushTimer = setTimeout(() => {
+    pushTimer = 0;
+    if (!dashIsLive()) return;
+    applyHomeyDevices(window.MZ_DASH.state.devices);
+    window.HomePlanFast?.wake();
+  }, 20);
+};
+let lastSend = 0;
+
 async function syncFromHomeyOnce() {
   if (!homeyConnected || document.hidden) return;
   if (dashIsLive() && Date.now() - lastFullSync < 20000) {
@@ -1845,12 +1862,14 @@ async function syncFromHomeyOnce() {
     return;
   }
   try {
-    const res = await fetch(`${homeyBaseUrl}/api/manager/devices/device/?_t=${Date.now()}`, {
+    const asked = Date.now();
+    const res = await fetch(`${homeyBaseUrl}/api/manager/devices/device/?_t=${asked}`, {
       cache: 'no-store',
       headers: { 'Authorization': `Bearer ${homeyToken}` }
     });
     if (!res.ok) return;
     const data = await res.json();
+    if (lastSend >= asked) return; // währenddessen geschaltet: Die Antwort ist schon veraltet
     lastFullSync = Date.now();
     if (dashIsLive()) window.MZ_DASH.state.devices = data;
     applyHomeyDevices(data);
