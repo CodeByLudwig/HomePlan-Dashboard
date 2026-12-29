@@ -51,7 +51,7 @@
 
   // ── Lampen und Räume ────────────────────────────────────────────────────
   const capsOf = id => { const m = parseMappingTarget(deviceMapping[id]); return m?.bridge === 'homey' ? homeyRawDevicesById[m.rawId]?.capabilitiesObj || {} : {}; };
-  const hasColor = id => Boolean(capsOf(id).light_hue) || parseMappingTarget(deviceMapping[id])?.bridge === 'ha' && ['led', 'nanoleaf'].includes(deviceObjects[id].data.type);
+  const hasColor = id => id !== 'az_wandlicht' && Boolean(capsOf(id).light_hue) || parseMappingTarget(deviceMapping[id])?.bridge === 'ha' && ['led', 'nanoleaf'].includes(deviceObjects[id].data.type);
   const canDim = id => Boolean(capsOf(id).dim) || parseMappingTarget(deviceMapping[id])?.bridge === 'ha';
   const lampsOf = room => Object.keys(deviceObjects).filter(id => deviceRoomMap[id] === room && LAMP.includes(deviceObjects[id].data.type) && parseMappingTarget(deviceMapping[id]));
   const nameOf = room => ROOMS.find(r => r.id === room)?.name?.replace(/<[^>]*>/g, '') || '';

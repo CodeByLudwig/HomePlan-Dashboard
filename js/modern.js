@@ -2,6 +2,13 @@
 // Schaltet keine Geräte.
 (() => {
   if (document.documentElement.dataset.ui !== 'neu') return;
+  // Ladezustände (css/modern-loading.css): Werte schimmern, bis der Homey geantwortet hat, Bilder, bis sie da sind
+  document.documentElement.classList.add('n-wait');
+  setTimeout(() => document.documentElement.classList.remove('n-wait'), 12000);
+  document.querySelectorAll('.fc-days').forEach(b => { if (!b.querySelector('.fc-day')) b.innerHTML = '<span class="sk"></span>'.repeat(5); });
+  const seen = e => { const i = e.target; if (i.tagName === 'IMG' && !(e.type === 'error' && i.dataset.direct) && i.closest('.na-plan, .az, .pl')) i.classList.add('is-in'); };
+  document.addEventListener('load', seen, true);
+  document.addEventListener('error', seen, true);
   const NAV = {
     v0: ['home', 'Start', 'Home'],
     v1: ['lamp', 'Räume', 'Rooms'],

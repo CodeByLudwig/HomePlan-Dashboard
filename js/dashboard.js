@@ -678,6 +678,7 @@
         renderAll();
       } catch {
         state.insightsCache[cacheKey] = { loading: false, ts: Date.now(), series: existing?.series || {} };
+        renderAll();
       }
     }
 
@@ -763,6 +764,8 @@
       const plot = svg.closest('.h-plot');
       const oldDot = plot?.querySelector('.mz-chart-dot');
 
+      const waiting = !validSeries.length && Boolean(state.insightsCache[cacheKey]?.loading);
+      if (plot && plot.classList.contains('is-wait') !== waiting) plot.classList.toggle('is-wait', waiting);
       if (!validSeries.length) {
         svg.innerHTML = '';
         if (oldDot) oldDot.style.display = 'none';
@@ -770,7 +773,7 @@
         if (ymin) ymin.textContent = '';
         seriesList.forEach(s => { const st = s.leg.querySelector('.h-stats'); if (st) st.textContent = ''; });
         if (axis) axis.innerHTML = '';
-        if (note) { note.style.display = ''; note.textContent = cachedInsights?.loading ? 'Lade Verlaufsdaten…' : 'Sammle Live-Verlaufsdaten…'; }
+        if (note) { note.style.display = ''; note.textContent = waiting ? 'Lade Verlaufsdaten…' : 'Sammle Live-Verlaufsdaten…'; }
         return;
       }
       if (note) note.style.display = 'none';
@@ -1932,7 +1935,7 @@
           : (window.HOMEPLAN_LOCAL?.weatherCoords || { lat: 51.16, lon: 10.45 });
       const url = `https://api.open-meteo.com/v1/forecast?latitude=${coords.lat}&longitude=${coords.lon}&current=temperature_2m,relative_humidity_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset&forecast_days=5&timezone=auto`;
       const r = await fetch(url);
-      if (!r.ok) return;
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
       const d = await r.json();
       const curCode = d.current?.weather_code ?? 2;
       const cur = wmoInfo(curCode);
@@ -1958,11 +1961,12 @@
       renderAll();
     } catch (e) {
       console.error('Weather error:', e);
+      if (!state.weather) document.querySelectorAll('.fc-days').forEach(b => { b.innerHTML = '<div class="muted">Der Wetterdienst antwortet gerade nicht.</div>'; });
     }
   }
 
   async function fetchRestData() {
-    if (!state.token) { renderAll(); return; }
+    if (!state.token) { document.documentElement.classList.remove('n-wait'); renderAll(); return; }
     try {
       const secLogicId = getLocalDashCfg().security?.logicId || '';
       const [devices, users, secVar, sysInfo] = await Promise.all([
@@ -1972,6 +1976,7 @@
         restApi('/api/manager/system/').catch(() => null)
       ]);
       state.devices = devices || {};
+      document.documentElement.classList.remove('n-wait');
       state.users = users || {};
       if (secVar) state.logic[secVar.id] = secVar;
       if (sysInfo) {
@@ -2255,7 +2260,7 @@
     const loaderEl = document.getElementById('hp-3d-loading');
     try {
       sync3dBridgeConfig();
-      const v = '4ec9d1cf43';
+      const v = '262d38c3a9';
       await loadScriptSeq('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');
       await loadScriptSeq('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js');
       if (typeof window.t !== 'function') await loadScriptSeq(`js/i18n.js?v=${v}`);

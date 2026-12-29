@@ -266,13 +266,13 @@
       bodyEl.innerHTML =
         section(t('Favoriten', 'Favourites'), mine.map(tile).join(''), 'nm-shelf') +
         section(t('Zuletzt gespielt', 'Recently played'), recent().map(tile).join(''), 'nm-shelf') +
-        (Array.isArray(lists) ? section(t('Deine Playlists', 'Your playlists'), lists.map(tile).join(''), 'nm-shelf') : '') +
+        (Array.isArray(lists) ? section(t('Deine Playlists', 'Your playlists'), lists.map(tile).join(''), 'nm-shelf') : loading && !lists ? `<section aria-hidden="true"><h3>${t('Deine Playlists', 'Your playlists')}</h3><div class="nm-shelf is-wait">${'<div><span class="sk"></span><span class="sk"></span></div>'.repeat(7)}</div></section>` : '') +
         section(t('Stimmung', 'Mood'), VIBES.map(([n, i, a, b]) => `<button type="button" data-play="${ref({ kind: 'playlist', title: n, artist: '' })}" style="--a:${a};--b:${b}">${icon(i)}<b>${n}</b></button>`).join(''), 'nm-vibes') +
         section('Radio', RADIO.map(n => `<button type="button" data-play="${ref({ kind: 'radio', title: n, artist: '' })}">${icon('radio')}${n}</button>`).join(''), 'nm-chips') +
         (lists === 'fehler' ? `<p class="nm-hint">${icon('alert')}<span>${t('Deine Spotify-Playlists fehlen hier, weil Spotify im Homey nicht antwortet. Melde es dort in der Homey-App neu an. Bis dahin sind auch die Spotify-Geräte ausgeblendet. Auf den Echos geht alles.', 'Your Spotify playlists are missing because Spotify in Homey does not respond. Sign in again in the Homey app. Until then the Spotify devices are hidden. Your Echos work.')}</span></p>` : '');
     }
     bodyEl.scrollTop = at[0];
-    bodyEl.querySelectorAll('.nm-shelf').forEach(x => { x.scrollLeft = at[1].get(x.dataset.shelf) || 0; arrows(x); });
+    bodyEl.querySelectorAll('.nm-shelf:not(.is-wait)').forEach(x => { x.scrollLeft = at[1].get(x.dataset.shelf) || 0; arrows(x); });
     mark();
     paintNow();
   }
@@ -350,7 +350,7 @@
 
   // ── Für den KI-Assistenten (js/smart-enhancements.js, askSpotlightAI) ─────
   let loading = null;
-  const ready = () => loading || (loading = loadTargets().then(() => { paint(); return loadLists(); }).then(paint).catch(e => { loading = null; throw e; }));
+  const ready = () => loading || (loading = loadTargets().then(() => { paint(); return loadLists(); }).then(paint).catch(e => { loading = null; paint(); throw e; }));
   const plain = x => String(x || '').toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]/gu, '');
   function playerFor(room) {
     const q = plain(room);

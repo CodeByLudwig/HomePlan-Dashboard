@@ -30,11 +30,13 @@
   };
 
   let list = [];
+  let asked = false;
   const watchers = new Set();
   const load = async () => {
     const r = await fetch(`${base}/fotos`, { cache: 'no-store', signal: AbortSignal.timeout(10000) });
     if (!r.ok) throw new Error('off');
     list = await r.json();
+    asked = true;
     S.fotos = list.filter(f => f.ra !== null && f.dec !== null && f.grad).map(f => ({ ...f, src: url(f), klein: url(f, true) }));
     watchers.forEach(w => w());
   };
@@ -48,7 +50,7 @@
   const draw = () => {
     if (!host?.isConnected) return;
     host.innerHTML = `<h3>${t('Deine fertigen Fotos', 'Your finished photos')}<small>${t('hängen am echten Platz im Sternenhimmel und laufen als Galerie auf dem Sperrbildschirm', 'hang at their real place in the sky and run as a gallery on the lock screen')}</small></h3>
-      <div class="fo-grid">${list.map(f => `<button type="button" data-foto="${f.id}" aria-expanded="${open?.id === f.id}"><img alt="" loading="lazy" src="${url(f, true)}"><span>${esc(f.name)}</span></button>`).join('')}
+      <div class="fo-grid">${list.map(f => `<button type="button" data-foto="${f.id}" aria-expanded="${open?.id === f.id}"><img alt="" loading="lazy" src="${url(f, true)}"><span>${esc(f.name)}</span></button>`).join('')}${asked ? '' : '<span class="sk" aria-hidden="true"></span>'.repeat(3)}
         <label class="fo-add"><input type="file" accept="image/jpeg,image/png,image/webp" multiple><b>${busy || t('Foto hinzufügen', 'Add photo')}</b><small>${t('JPG oder PNG', 'JPG or PNG')}</small></label></div>
       ${open ? `<form class="fo-edit"><label>${t('Name', 'Name')}<input name="name" maxlength="120" value="${esc(open.name)}"></label><label>${t('Notiz', 'Note')}<input name="info" maxlength="180" value="${esc(open.info)}" placeholder="${t('zum Beispiel 6 Stunden belichtet', 'for example 6 hours of exposure')}"></label>
         <div class="fo-acts"><button type="submit" class="is-main">${t('Speichern', 'Save')}</button>${open.ra !== null && open.grad ? `<button type="button" data-fo="sky">${t('Im Himmel zeigen', 'Show in sky')}</button>` : ''}<button type="button" data-fo="big">${t('Groß ansehen', 'View large')}</button><button type="button" data-fo="del">${sure ? t('Wirklich löschen?', 'Really delete?') : t('Löschen', 'Delete')}</button></div>
@@ -105,7 +107,7 @@
     open = null;
     sure = false;
     draw();
-    load().catch(() => {});
+    load().catch(() => { asked = true; draw(); });
     el.addEventListener('change', e => { if (e.target.type === 'file' && e.target.files.length) add(e.target.files); });
     el.addEventListener('submit', async e => {
       e.preventDefault();

@@ -244,12 +244,17 @@
     const p = data;
     if (week) {
       const x = nextNight(week);
+      dlg.querySelector('.pl-next').classList.remove('is-wait');
       dlg.querySelector('.pl-next').innerHTML = `<h3>${x.title}</h3><p>${x.text}${x.o ? `. ${t(`Bau gegen ${clock(x.o.build)} auf, dann kann das Teleskop auskühlen.`, `Set up around ${clock(x.o.build)} so the telescope can cool down.`)} ${sure(x.o)}${x.o.gust > 35 ? ` ${t(`Böen bis ${Math.round(x.o.gust)} km/h.`, `Gusts up to ${Math.round(x.o.gust)} km/h.`)}` : ''}` : ''}</p><div class="pl-week" role="group" aria-label="${t('Nacht wählen', 'Choose night')}">${week.map(o => `<button type="button" class="is-${o.level || 'none'}" data-night="${o.n}"><b>${dayName(o)}</b>${disc(o)}<small>${!o.known ? t('offen', 'open') : o.hours >= 0.9 ? t(`${num(o.hours, 0)} Std. klar`, `${num(o.hours, 0)} h clear`) : t(`${o.cloud} % Wolken`, `${o.cloud}% cloud`)}</small></button>`).join('')}</div>`;
     }
     dlg.querySelectorAll('[data-night]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.night) === which)));
     dlg.querySelectorAll('[data-kind]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.kind === kind)));
     const out = dlg.querySelector('.pl-list');
-    if (!p) { out.innerHTML = `<p class="pl-msg">${t('Rechne…', 'Calculating…')}</p>`; return; }
+    if (!p) {
+      dlg.querySelector('.pl-head').innerHTML = `<span class="sk-say">${t('Rechne…', 'Calculating…')}</span>${lines(['min(380px, 80%)', 19], ['min(260px, 60%)', 14])}<span class="sk" style="height:200px;border-radius:18px"></span>`;
+      out.innerHTML = `<article class="is-wait" aria-hidden="true"><span class="sk pl-pic-sk"></span><div>${lines(['70%', 20], ['45%', 13], ['92%', 13], ['84%', 13], ['100%', 80])}</div></article>`.repeat(4);
+      return;
+    }
     dlg.querySelector('.pl-head').innerHTML = `<p data-light="${p.good ? (which ? (p.hours >= 3 ? 'green' : 'yellow') : p.rep.light) : p.known ? 'red' : ''}"><i class="as-dot" aria-hidden="true"></i><b>${headline(p)}</b></p><p>${[t(`Mond ${Math.round(p.rep.moon.lit * 100)} %`, `Moon ${Math.round(p.rep.moon.lit * 100)}%`), p.gust > 35 && t(`Böen bis ${Math.round(p.gust)} km/h, Nachführung kann leiden`, `Gusts up to ${Math.round(p.gust)} km/h, guiding may suffer`), p.damp && t('Tau möglich, Heizband einschalten', 'Dew possible, switch on the heater')].filter(Boolean).join(' · ')}</p><div class="pl-night"></div>`;
     const l = p.list.filter(o => !kind || (kind === 'neb' ? o.type === 'em' || o.type === 'ref' : o.type === kind)).slice(0, 12);
     const night = pano(p, which, Math.round(Math.max(300, dlg.querySelector('.pl-night').clientWidth)), l[0]);
@@ -307,6 +312,8 @@
     document.body.append(dlg);
     dlg.showModal();
     drawSight();
+    dlg.querySelector('.pl-next').classList.add('is-wait');
+    dlg.querySelector('.pl-next').innerHTML = `${lines(['min(340px, 80%)', 22], ['min(560px, 100%)', 15])}<div class="pl-week" aria-hidden="true">${`<div>${lines(['60%', 13])}${orbs(1)}${lines(['75%', 11])}</div>`.repeat(NIGHTS)}</div>`;
     week = null;
     outlook().then(l => { week = l; draw(); });
     fetchPlan().then(() => { if (dlg) drawSight(); });
@@ -319,7 +326,22 @@
   box.hidden = true;
   box.addEventListener('error', rescue, true);
   box.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); open(Number(b.dataset.at) || 0); });
+  // Platzhalter in der Form des fertigen Planers, bis Wetter und Ziele berechnet sind
+  const lines = (...w) => w.map(([b, h]) => `<span class="sk" style="width:${b};height:${h}px"></span>`).join('');
+  const orbs = n => '<span class="sk is-round"></span>'.repeat(n);
+  setTimeout(() => {
+    const home = document.querySelector('.n-astrobox');
+    const c = sky.coords();
+    if (!home || box.innerHTML || (c.lat === 51.16 && c.lon === 10.45)) return;
+    box.classList.add('is-wait');
+    box.innerHTML = `<button type="button" class="na-next" disabled aria-label="${t('Vorhersage lädt', 'Loading forecast')}"><span>${lines(['min(260px, 80%)', 17], ['min(380px, 100%)', 13])}</span><span class="na-week">${orbs(NIGHTS)}</span></button><span class="sk"></span>${`<button type="button" disabled aria-hidden="true"><span class="sk is-pic"></span><span>${lines(['80%', 14], ['60%', 11])}</span></button>`.repeat(3)}`;
+    box.hidden = false;
+    home.append(box);
+  }, 50);
   async function paint() {
+    try { await fill(); } catch (e) { if (box.classList.contains('is-wait')) box.hidden = true; throw e; }
+  }
+  async function fill() {
     const home = document.querySelector('.n-astrobox');
     if (document.hidden || !home) return;
     const c = sky.coords();
@@ -328,10 +350,11 @@
     const l = await outlook();
     const x = nextNight(l);
     box.innerHTML = `<button type="button" class="na-next" data-at="${x.o?.n ?? x.at ?? 0}"><span><b>${x.title}</b><small>${x.text}</small></span><span class="na-week" aria-hidden="true">${bars(l)}</span></button><span>${p.good ? t('Heute Nacht lohnt sich', 'Worth shooting tonight') : t('Falls es aufreißt', 'If it clears up')}</span>${p.list.slice(0, 3).map(o => `<button type="button"><img ${shot(o)} alt="" decoding="async"><span><b>${esc(o.name)}</b><small>${esc([`${clock(o.from)}–${clock(o.to)}`, o.filter.name].filter(Boolean).join(', '))}</small></span></button>`).join('')}<button type="button" class="is-all">${t('Alle Ziele', 'All targets')}</button>`;
+    box.classList.remove('is-wait');
     box.hidden = !p.list.length;
     if (box.parentElement !== home) home.append(box);
   }
-  setTimeout(paint, 5500);
+  setTimeout(paint, 2500);
   setInterval(paint, 900000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) paint(); });
 

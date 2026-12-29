@@ -17,6 +17,17 @@ let pollTimer = null;
 let activeControlDevId = null;
 let dimDebounceTimer = null;
 
+// Der Browser merkt sich die Zuordnung und zieht sie der config.json vor. Wurde ein Gerät ausgetauscht,
+// steht es dort unter "replacedDevices" (alte ID: neue ID) und wird hier auch im Gemerkten ersetzt.
+function mergeMapping(cfg, saved) {
+  const swap = cfg.replacedDevices || {};
+  const own = Object.entries(saved || {}).map(([id, target]) => {
+    const old = String(target).replace(/^homey:/, '');
+    return [id, Object.hasOwn(swap, old) ? swap[old] : target];
+  });
+  return { ...cfg.mapping, ...Object.fromEntries(own) };
+}
+
 function parseMappingTarget(mappedId) {
   if (!mappedId || typeof mappedId !== 'string') return null;
   if (mappedId.startsWith('ha:')) {
@@ -262,7 +273,7 @@ if (_bootCfg) {
     try { localStorage.setItem('homey_3d_ha_token', bHaToken); } catch (e) {}
   }
   if (_bootCfg.mapping && Object.keys(_bootCfg.mapping).length > 0) {
-    deviceMapping = { ..._bootCfg.mapping, ...deviceMapping };
+    deviceMapping = mergeMapping(_bootCfg, deviceMapping);
     try { localStorage.setItem('homey_3d_mapping', JSON.stringify(deviceMapping)); } catch (e) {}
   }
 }
@@ -379,7 +390,7 @@ async function pullConfigFromServerIfNeeded() {
       changedHa = true;
     }
     if (cfg.mapping && Object.keys(cfg.mapping).length > 0) {
-      deviceMapping = { ...cfg.mapping, ...deviceMapping };
+      deviceMapping = mergeMapping(cfg, deviceMapping);
       localStorage.setItem('homey_3d_mapping', JSON.stringify(deviceMapping));
       changedHomey = true;
       changedHa = true;
@@ -1154,6 +1165,8 @@ async function setDeviceColor(id, hexColor) {
     if (!obj.data.on && caps.onoff) {
       sendHomeyCapability(mapped.rawId, 'onoff', true);
     }
+    // Am Wandlicht hängt nur der Weiß-Kanal: im Farbmodus flackert es, deshalb nie Farben senden
+    if (id === 'az_wandlicht') return;
     if (caps.light_mode) {
       sendHomeyCapability(mapped.rawId, 'light_mode', 'color');
     }

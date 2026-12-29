@@ -942,9 +942,18 @@
   };
   const refresh = async () => {
     if (!cfg.card || document.hidden) return;
-    try { await sky.weather(); paintCard(report()); } catch {}
+    try { await sky.weather(); paintCard(report()); } catch { if (card.classList.contains('is-wait')) { card.hidden = true; slot(card); } }
+    card.classList.remove('is-wait');
   };
-  setTimeout(refresh, 4000);
+  // Bis das Wetter da ist, steht der Himmel schon mit Platzhaltern an seiner Stelle
+  setTimeout(() => {
+    if (!cfg.card || !known() || card.innerHTML) return;
+    card.classList.add('is-wait');
+    card.innerHTML = `${skyline(moon(Date.now()))}<span class="na-txt"><small class="na-kick"><i class="as-dot" aria-hidden="true"></i>${t('Himmel', 'Sky')}</small><b class="sk"></b><small class="sk"></small><span class="sk-say">${t('Lädt', 'Loading')}</span></span>`;
+    card.hidden = false;
+    slot(card);
+  }, 0);
+  setTimeout(refresh, 1500);
   setInterval(refresh, 900000);
   setInterval(() => { if (!document.hidden) tick(); }, 20000);
   document.addEventListener('visibilitychange', refresh);

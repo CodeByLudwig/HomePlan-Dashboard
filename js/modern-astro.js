@@ -226,6 +226,7 @@
     if (dlg) out.classList.remove('is-busy');
   };
   const fail = () => {
+    if (!got) bare();
     $('.az-data').innerHTML = `<p class="az-msg">${t('Der Astro-Sammler antwortet nicht. Läuft der Umbrel?', 'The astro collector does not answer. Is its device running?')}</p><button type="button" data-az="again">${t('Nochmal versuchen', 'Try again')}</button>`;
   };
   // Nachführung live, wie in PHD2: Abweichung jedes Leitbildes in Bogensekunden
@@ -268,13 +269,28 @@
     known = JSON.stringify([r.stand, r.naechte.map(n => [n.nacht, n.bilder]), r.stapel]);
     if (same) pic = stacks.find(s => s.ziel === same.ziel && s.filter === same.filter) || null;
   };
+  const STAR = '<span class="az-star" aria-hidden="true"><svg viewBox="0 0 100 100"><g><circle cx="50" cy="50" r="42" stroke-dasharray="62 202"/><circle cx="92" cy="50" r="2.6" fill="#9cc0ff"/></g><g><circle cx="50" cy="50" r="27" stroke-dasharray="44 126" opacity=".7"/><circle cx="23" cy="50" r="2" fill="#9cc0ff"/></g><circle class="is-core" cx="50" cy="50" r="7"/></svg></span>';
+  const skeleton = () => {
+    const sk = '<span class="sk"></span>';
+    $('.az-nights').innerHTML = sk.repeat(6);
+    const box = $('.az-pic');
+    delete box.dataset.src;
+    box.innerHTML = STAR;
+    $('.az-cap').innerHTML = '<b class="sk"></b><span class="sk"></span><span class="sk"></span><span class="sk"></span>';
+    $('.az-side').innerHTML = `${sk}<div class="az-tiles">${`<div>${sk}${sk}</div>`.repeat(6)}</div>`;
+    delete $('.az-strip').dataset.have;
+    $('.az-strip').innerHTML = sk.repeat(9);
+    $('.az-data').innerHTML = `<p class="sk-say" role="status">${t('Lade deine Nächte…', 'Loading your nights…')}</p><div class="az-charts" aria-hidden="true">${`<section class="is-wait">${sk}<span class="sk is-wave"></span></section>`.repeat(3)}</div>`;
+  };
+  // Ohne Daten verschwinden die Platzhalter wieder
+  const bare = () => { ['.az-nights', '.az-pic', '.az-cap', '.az-side', '.az-strip'].forEach(s => $(s).replaceChildren()); };
   const start = async () => {
     const out = $('.az-data');
-    out.innerHTML = `<p class="az-msg">${t('Lade deine Nächte…', 'Loading your nights…')}</p>`;
+    skeleton();
     try {
       await refresh();
       if (!dlg) return;
-      if (!list.length) { out.innerHTML = `<p class="az-msg">${t('Noch keine Nacht gespeichert. Sobald N.I.N.A. Bilder macht, erscheinen sie hier von selbst.', 'No night saved yet. As soon as N.I.N.A. takes images they appear here.')}</p>`; got = null; $('.az-side').innerHTML = ''; drawStrip(); return; }
+      if (!list.length) { out.innerHTML = `<p class="az-msg">${t('Noch keine Nacht gespeichert. Sobald N.I.N.A. Bilder macht, erscheinen sie hier von selbst.', 'No night saved yet. As soon as N.I.N.A. takes images they appear here.')}</p>`; got = null; bare(); drawStrip(); return; }
       await pick(list[0].at);
     } catch { if (dlg) fail(); }
   };
@@ -368,14 +384,19 @@
   card.addEventListener('click', e => { e.stopPropagation(); open(); });
   let latest = null;
   let heap = null;
+  let asked = false; // erst nach der ersten Antwort steht fest, ob es Aufnahmen gibt
+  let off = false;
   const paint = () => {
     const n = nina();
     const q = n?.state.seq;
     const busy = Boolean(q?.running || n?.state.mount?.Slewing);
     const sub = latest ? `${latest.ziele.slice(0, 2).join(', ') || t('Letzte Nacht', 'Last night')}, ${num(latest.bilder)} ${latest.bilder === 1 ? t('Bild', 'frame') : t('Bilder', 'frames')}${latest.sekunden ? `, ${time(latest.sekunden)}` : ''}` : t('Bilder und Messwerte deiner Nächte', 'Images and measurements of your nights');
+    const wait = !asked && !busy;
+    card.classList.toggle('is-wait', wait);
+    card.querySelectorAll('.na-txt > :is(b, small:last-child)').forEach(x => x.classList.toggle('sk', wait));
     const put = (el, v) => { if (el.textContent !== v) el.textContent = v; };
-    put(card.querySelector('b'), busy ? n.headline() : latest ? `${t('Nacht', 'Night')} ${label(latest.nacht * 1000)}` : t('Noch keine Aufnahmen', 'No frames yet'));
-    put(card.querySelector('.na-txt > small:last-child'), busy ? n.facts() || sub : sub);
+    put(card.querySelector('b'), busy ? n.headline() : latest ? `${t('Nacht', 'Night')} ${label(latest.nacht * 1000)}` : wait ? '\u00a0' : off ? t('Gerade nicht erreichbar', 'Not reachable right now') : t('Noch keine Aufnahmen', 'No frames yet'));
+    put(card.querySelector('.na-txt > small:last-child'), busy ? n.facts() || sub : wait ? '\u00a0' : sub);
     card.querySelector('.nn-dot').className = `nn-dot${n ? ' is-on' : ''}${busy ? ' is-busy' : ''}`;
     const p = card.querySelector('.na-prog');
     p.hidden = !(q?.running && q.all);
@@ -387,7 +408,9 @@
       const img = new Image();
       img.className = 'na-pic';
       img.alt = '';
-      img.onload = () => { if (card.dataset.src === src) { card.querySelector('.na-pic')?.remove(); card.prepend(img); } };
+      card.classList.toggle('is-pic', Boolean(src));
+      img.onerror = () => card.classList.remove('is-pic');
+      img.onload = () => { if (card.dataset.src === src) { card.classList.remove('is-pic'); card.querySelector('.na-pic')?.remove(); card.prepend(img); } };
       if (src) img.src = src; else card.querySelector('.na-pic')?.remove();
     }
     S?.slot(card);
@@ -396,9 +419,11 @@
     if (document.hidden || dlg || !card.offsetParent && card.isConnected) return;
     try {
       const r = await get('/naechte');
+      off = false;
       latest = r.naechte[0] || null;
       heap = latest && r.stapel.filter(s => s.zeit >= latest.nacht).sort((x, y) => y.zeit - x.zeit)[0] || null;
-    } catch { /* Karte bleibt, wie sie ist */ }
+    } catch { off = true; /* Karte bleibt, wie sie ist */ }
+    asked = true;
     paint();
   };
   paint();

@@ -1,5 +1,19 @@
 # Änderungen
 
+## 2.9.0 – 29.12.2026
+
+### Neu
+- Beim Laden steht alles schon an seinem Platz: Himmel, Zielplaner, Astro-Zentrale und Fotos zeigen schimmernde Platzhalter in der Form dessen, was gleich kommt.
+- Auch Raumwerte, Wettervorhersage, Verlaufskurven und Playlists schimmern, bis die Daten da sind. Beim 3D-Haus zeichnet sich ein kleines Haus, dann geht das Licht an.
+- `replacedDevices` in `config.json`: Wird ein Gerät ausgetauscht, übernehmen auch Browser mit gespeicherter Zuordnung das neue.
+
+### Geändert
+- Die Himmel-Kachel und die Vorhersage erscheinen früher.
+- Die Astro-Zentrale unterscheidet „nicht erreichbar“ von „noch keine Aufnahmen“, und die Wettervorhersage sagt es, wenn der Wetterdienst nicht antwortet.
+
+### Behoben
+- Das Wandlicht im 3D-Haus wird als reine Weißlampe behandelt und bekommt keine Farbe mehr geschickt.
+
 ## 2.8.1 – 29.12.2026
 
 ### Geändert
