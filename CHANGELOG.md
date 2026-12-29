@@ -1,5 +1,11 @@
 # Änderungen
 
+## 2.10.1 – 29.12.2026
+
+### Geändert
+- Astro-Block der Startseite: Vorhersage und Aussage stehen in einer Leiste, die Nacht mit der besten Aussicht ist breiter und trägt den Text. Der Block ist dadurch flacher.
+- Am Handy lassen sich die Ziele zur Seite schieben.
+
 ## 2.10.0 – 29.12.2026
 
 ### Neu

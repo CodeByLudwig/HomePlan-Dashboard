@@ -17,8 +17,8 @@ html[data-theme="light"] .n-astro { --sk: rgb(148 178 255 / .16); --sk-hi: rgb(2
 .n-astro.is-wait::before, .n-astro.is-pic::before { z-index: -1; }
 .n-astro.is-wait .na-txt { gap: 8px; }
 .n-astro .sk { height: 13px; } .n-astro b.sk { width: min(250px, 72%); height: 20px; } .na-txt small.sk { display: block; width: min(330px, 92%); }
-.na-plan.is-wait .na-say { display: grid; align-content: center; gap: 7px; min-height: 40px; } .na-plan.is-wait .na-week > div { display: grid; place-items: center; min-height: 50px; } .na-week .sk { width: 32px; height: 32px; }
-.na-plan.is-wait > .sk.na-ziel { display: block; } 
+.na-week > .na-orb { flex: 1; display: grid; place-items: center; min-height: 52px; } .na-orb .sk { width: 32px; height: 32px; } .na-plan.is-wait .na-week > .na-msg { display: grid; align-content: center; gap: 6px; flex: 0 0 300px; padding: 0 12px; }
+.na-plan.is-wait .sk.na-ziel { display: block; } .na-plan.is-wait .is-last { min-width: 104px; } 
 
 /* ── Zielplaner ── */
 .pl-next.is-wait .sk + .sk { margin-top: 10px; } .pl-next.is-wait .pl-week { margin-top: 18px; }
@@ -78,7 +78,7 @@ html[data-ui="neu"] .mz-3d-loader { z-index: 60; gap: 18px; background: radial-g
 html[data-ui="neu"] .mz-3d-loader.done { visibility: hidden; transition: opacity .35s ease, visibility 0s .35s; }
 html[data-ui="neu"] .mz-3d-loader.done .n-haus, html[data-ui="neu"] .mz-3d-loader.done .n-haus * { animation: none; }
 
-@media (max-width: 700px) { .na-week .sk { width: 30px; height: 30px; } .na-plan.is-wait .na-week > div { min-height: 60px; } }
+@media (max-width: 1000px) { .na-plan.is-wait .na-week > .na-msg { flex: 0 0 100%; min-height: 48px; } }
 @media (max-width: 700px) { .pl-week > div:nth-child(n + 5) { display: none; } }
 @media (prefers-reduced-motion: reduce) {
   .sk::after, .n-astro::before, .az-pic.is-busy::after, .h-plot.is-wait::after, .az-star *, .n-haus *, :is(.na-plan, .az-nights, .az-strip, .fo-grid, .pl-pic) img, html[data-ui="neu"].n-wait * { animation: none !important; }

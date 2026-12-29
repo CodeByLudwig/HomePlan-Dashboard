@@ -99,7 +99,7 @@
     const seen = l.filter(o => o.known);
     if (!seen.length) return { o: null, title: t('Keine Wettervorhersage', 'No weather forecast'), text: t('Der Wetterdienst antwortet gerade nicht.', 'The weather service is not responding.') };
     const hope = seen.filter(o => o.agree).sort((x, y) => y.agree - x.agree || x.cloud - y.cloud)[0];
-    return { o: null, at: hope?.n, title: t('Vorerst keine klare Nacht', 'No clear night for now'), text: hope ? t(`Kleine Chance: ${hope.n ? dayName(hope, true) : 'heute Nacht'}, da ${hope.agree === 1 ? 'sagt' : 'sagen'} ${hope.agree} von ${hope.models} Wettermodellen klar.`, `Small chance: ${hope.n ? dayName(hope, true) : 'tonight'}, ${hope.agree} of ${hope.models} weather models say clear.`) : t(`Die nächsten ${seen.length} Nächte sind zu bewölkt.`, `The next ${seen.length} nights are too cloudy.`) };
+    return { o: null, at: hope?.n, title: t('Vorerst keine klare Nacht', 'No clear night for now'), text: hope ? t(`Kleine Chance ${hope.n ? `am ${dayName(hope, true)}` : 'heute Nacht'}: ${hope.agree} von ${hope.models} Wettermodellen ${hope.agree === 1 ? 'sagt' : 'sagen'} klar.`, `Small chance ${hope.n ? `on ${dayName(hope, true)}` : 'tonight'}: ${hope.agree} of ${hope.models} weather models say clear.`) : t(`Die nächsten ${seen.length} Nächte sind zu bewölkt.`, `The next ${seen.length} nights are too cloudy.`) };
   };
   // ── Himmel als Bild: Sterne, Mond in seiner echten Phase, Wolken steigen von unten bis zur Bedeckung ──
   const { rand, bank, course } = S.clouds;
@@ -179,10 +179,17 @@
     };
     return { html, wire };
   };
-  // Acht Nächte zum Antippen, hervorgehoben ist die mit der besten Aussicht
-  const bars = (l, top) => l.map(o => {
+  // Acht Nächte zum Antippen. Die mit der besten Aussicht ist breiter und sagt gleich, was dort zu erwarten ist
+  const pitch = (l, x) => {
+    const o = x.o || l.find(n => n.n === x.at);
+    if (!o) return { top: -1, head: x.title, text: x.text };
+    const name = o.n ? new Date(o.from).toLocaleDateString(loc, { weekday: 'long' }) : t('Heute Nacht', 'Tonight');
+    if (x.o) return { top: o.n, head: `${name}: ${o.level === 'good' ? t('Aufbauen lohnt sich', 'worth setting up') : t('am ehesten klar', 'best chance')}`, text: when(o) };
+    return { top: o.n, head: `${name}: ${t('kleine Chance', 'small chance')}`, text: t(`${o.agree} von ${o.models} Wettermodellen ${o.agree === 1 ? 'sagt' : 'sagen'} klar, sonst bewölkt`, `${o.agree} of ${o.models} weather models say clear, otherwise cloudy`) };
+  };
+  const bars = (l, say) => l.map(o => {
     const dark = !o.known ? t('offen', 'open') : o.hours >= 0.9 ? `${num(o.hours, 0)} h<i> ${t('klar', 'clear')}</i>` : `${o.cloud} %<i> ${t('Wolken', 'cloud')}</i>`;
-    return `<button type="button" class="${o.n === top ? 'is-top' : ''}" data-at="${o.n}"><em>${o.n ? new Date(o.from).toLocaleDateString(loc, { weekday: 'short' }).replace('.', '') : t('Heute', 'Now')}</em>${disc(o)}<small>${dark}</small></button>`;
+    return `<button type="button" class="${o.n === say.top ? 'is-top' : ''}" data-at="${o.n}">${disc(o)}<span class="na-day"><em>${o.n ? new Date(o.from).toLocaleDateString(loc, { weekday: 'short' }).replace('.', '') : t('Heute', 'Now')}</em><small>${dark}</small></span>${o.n === say.top ? `<span class="na-msg"><b>${say.head}</b><small>${say.text}</small></span>` : ''}</button>`;
   }).join('');
 
   // Eine Nacht auswerten. Gibt es genug klare Stunden, zählen nur die, sonst die ganze dunkle Zeit
@@ -367,7 +374,7 @@
     const c = sky.coords();
     if (!home || box.innerHTML || (c.lat === 51.16 && c.lon === 10.45)) return;
     box.classList.add('is-wait');
-    box.innerHTML = `<div class="na-say" role="status" aria-label="${t('Vorhersage lädt', 'Loading forecast')}">${lines(['min(260px, 80%)', 20], ['min(380px, 100%)', 14])}</div><div class="na-week">${`<div>${orbs(1)}</div>`.repeat(NIGHTS)}</div>${'<span class="sk na-ziel"></span>'.repeat(3)}`;
+    box.innerHTML = `<div class="na-week" role="status" aria-label="${t('Vorhersage lädt', 'Loading forecast')}"><div class="na-msg">${lines(['60%', 15], ['85%', 12])}</div>${`<span class="na-orb">${orbs(1)}</span>`.repeat(NIGHTS)}</div><div class="na-row3">${'<span class="sk na-ziel"></span>'.repeat(3)}<span class="sk na-ziel is-last"></span></div>`;
     box.hidden = false;
     home.append(box);
   }, 50);
@@ -382,8 +389,8 @@
     const p = await plan();
     const l = await outlook();
     const x = nextNight(l);
-    const top = x.o?.n ?? x.at;
-    box.innerHTML = `<div class="na-say"><b>${x.title.replace(/(\d\.) /g, '$1\u00a0')}</b> <small>${x.text}</small></div><div class="na-week${x.o ? ` is-${x.o.level}` : ''}" role="group" aria-label="${t('Die nächsten Nächte', 'The next nights')}">${bars(l, top)}</div>${p.list.slice(0, 3).map(o => `<button type="button" class="na-ziel" data-id="${esc(o.id)}"><img ${shot(o)} alt="" decoding="async"><span><b>${esc(o.name)}</b><small>${clock(o.from)}–${clock(o.to)}${o.filter.name ? `<i>, ${esc(o.filter.name)}</i>` : ''}</small></span></button>`).join('')}<button type="button" class="is-all">${t('Alle Ziele', 'All targets')}</button>`;
+    const say = pitch(l, x);
+    box.innerHTML = `<div class="na-week${x.o ? ` is-${x.o.level}` : ''}${say.top < 0 ? ' is-lone' : ''}" role="group" aria-label="${t('Die nächsten Nächte', 'The next nights')}"><div class="na-msg"><b>${say.head}</b><small>${say.text}</small></div>${bars(l, say)}</div><div class="na-row3">${p.list.slice(0, 3).map(o => `<button type="button" class="na-ziel" data-id="${esc(o.id)}"><img ${shot(o)} alt="" decoding="async"><span><b>${esc(o.name)}</b><small>${clock(o.from)}–${clock(o.to)}${o.filter.name ? `<i>, ${esc(o.filter.name)}</i>` : ''}</small></span></button>`).join('')}<button type="button" class="is-all">${t('Alle Ziele', 'All targets')}</button></div>`;
     box.classList.remove('is-wait');
     box.hidden = !p.list.length;
     if (box.parentElement !== home) home.append(box);
