@@ -42,7 +42,7 @@
     if (wx && Date.now() - wxAt < 900000) return Promise.resolve(wx);
     return (wxJob ||= (async () => {
       const { lat, lon } = coords();
-      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=weather_code,temperature_2m,cloud_cover,precipitation&minutely_15=precipitation&past_days=7&forecast_days=2&timeformat=unixtime`);
+      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=weather_code,temperature_2m,cloud_cover,precipitation,dew_point_2m,wind_gusts_10m&minutely_15=precipitation&past_days=7&forecast_days=4&timeformat=unixtime`);
       if (!r.ok) throw new Error('Wetter');
       const d = await r.json();
       wx = { h: d.hourly, m: d.minutely_15 };
@@ -54,7 +54,7 @@
     const h = wx?.h;
     if (!h) return null;
     const i = Math.round((T / 1000 - h.time[0]) / 3600);
-    return i < 0 || i >= h.time.length || h.weather_code[i] === null ? null : { code: h.weather_code[i], temp: h.temperature_2m[i], cloud: h.cloud_cover[i] ?? 0, rain: h.precipitation[i] ?? 0 };
+    return i < 0 || i >= h.time.length || h.weather_code[i] === null ? null : { code: h.weather_code[i], temp: h.temperature_2m[i], cloud: h.cloud_cover[i] ?? 0, rain: h.precipitation[i] ?? 0, dew: h.dew_point_2m?.[i] ?? null, gust: h.wind_gusts_10m?.[i] ?? null };
   };
   sky.kind = code => {
     if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95) return 'rain';

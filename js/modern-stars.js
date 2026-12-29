@@ -88,11 +88,25 @@
     ['Weihnachtsbaum und Konusnebel', 'Cone Nebula', 'NGC 2264', 100.24, 9.88, 60, 'em', 2.2], ['Affenkopfnebel', 'Monkey Head Nebula', 'NGC 2174', 92.35, 20.5, 40, 'em', 2], ['Quallennebel', 'Jellyfish Nebula', 'IC 443', 94.25, 22.57, 50, 'em', 2.4],
     ['Flammensternnebel', 'Flaming Star Nebula', 'IC 405', 79.07, 34.25, 37, 'em', 2.2], ['Krebsnebel', 'Crab Nebula', 'M1', 83.63, 22.01, 7, 'em', 1.7], ['Herznebel', 'Heart Nebula', 'IC 1805', 38.2, 61.45, 110, 'em', 2.6], ['Seelennebel', 'Soul Nebula', 'IC 1848', 43.3, 60.4, 95, 'em', 2.5],
     ['Kaliforniennebel', 'California Nebula', 'NGC 1499', 60.3, 36.4, 140, 'em', 2.3], ['Pacman-Nebel', 'Pacman Nebula', 'NGC 281', 13.2, 56.62, 35, 'em', 2.2], ['Blasennebel', 'Bubble Nebula', 'NGC 7635', 350.2, 61.2, 15, 'em', 2], ['Zauberernebel', 'Wizard Nebula', 'NGC 7380', 341.8, 58.1, 25, 'em', 2.1],
-    ['Elefantenrüssel', "Elephant's Trunk", 'IC 1396', 324.75, 57.5, 150, 'em', 2.5], ['Nordamerikanebel', 'North America Nebula', 'NGC 7000', 314.75, 44.3, 120, 'em', 3], ['Pelikannebel', 'Pelican Nebula', 'IC 5070', 312.75, 44.37, 60, 'em', 2.5], ['Cirrusnebel', 'Veil Nebula', 'NGC 6992', 312.75, 30.7, 80, 'em', 3],
+    ['Elefantenrüssel', "Elephant's Trunk", 'IC 1396', 324.75, 57.5, 150, 'em', 2.5], ['Nordamerikanebel', 'North America Nebula', 'NGC 7000', 314.75, 44.3, 120, 'em', 3], ['Pelikannebel', 'Pelican Nebula', 'IC 5070', 312.75, 44.37, 60, 'em', 2.5], ['Cirrusnebel', 'Veil Nebula', 'NGC 6992', 314.07, 31.74, 70, 'em', 3],
     ['Sichelnebel', 'Crescent Nebula', 'NGC 6888', 303.03, 38.35, 18, 'em', 2.3], ['Hantelnebel', 'Dumbbell Nebula', 'M27', 299.9, 22.72, 8, 'em', 2], ['Adlernebel', 'Eagle Nebula', 'M16', 274.7, -13.8, 35, 'em', 2.7], ['Omeganebel', 'Omega Nebula', 'M17', 275.2, -16.18, 25, 'em', 2.5],
     ['Lagunennebel', 'Lagoon Nebula', 'M8', 270.92, -24.38, 70, 'em', 2.7], ['Andromedagalaxie', 'Andromeda Galaxy', 'M31', 10.68, 41.27, 178, 'gal', 3], ['Dreiecksgalaxie', 'Triangulum Galaxy', 'M33', 23.46, 30.66, 65, 'gal', 2.4], ['Bodes Galaxie', "Bode's Galaxy", 'M81', 148.89, 69.07, 38, 'gal', 2.3],
     ['Feuerradgalaxie', 'Pinwheel Galaxy', 'M101', 210.8, 54.35, 27, 'gal', 2.3], ['Strudelgalaxie', 'Whirlpool Galaxy', 'M51', 202.47, 47.2, 11, 'gal', 2.3], ['Leo-Triplett', 'Leo Triplet', 'M66', 169.95, 13.2, 45, 'gal', 2.2], ['Markarjansche Kette', "Markarian's Chain", 'M86', 186.9, 13.05, 90, 'gal', 2.3],
-    ['Plejaden', 'Pleiades', 'M45', 56.75, 24.12, 110, 'ref', 3], ['Doppelhaufen im Perseus', 'Double Cluster', 'NGC 869', 35.2, 57.13, 60, 'cl', 2], ['Kugelsternhaufen M13', 'Hercules Cluster', 'M13', 250.42, 36.46, 20, 'cl', 2.2], ['Krippe', 'Beehive Cluster', 'M44', 130.05, 19.62, 95, 'cl', 1.7]
+    ['Plejaden', 'Pleiades', 'M45', 56.75, 24.12, 110, 'ref', 3], ['Doppelhaufen im Perseus', 'Double Cluster', 'NGC 869', 35.2, 57.13, 60, 'cl', 2], ['Kugelsternhaufen M13', 'Hercules Cluster', 'M13', 250.42, 36.46, 20, 'cl', 2.2], ['Krippe', 'Beehive Cluster', 'M44', 130.05, 19.62, 95, 'cl', 1.7],
+    ['Westlicher Cirrus', 'Western Veil', 'NGC 6960', 311.43, 30.72, 70, 'em', 2.6], ['Flammennebel', 'Flame Nebula', 'NGC 2024', 85.43, -1.86, 30, 'em', 2.6], ['M78', 'M78', 'M78', 86.69, 0.08, 30, 'ref', 2.4],
+    ['Running-Man-Nebel', 'Running Man Nebula', 'NGC 1977', 83.83, -4.82, 30, 'ref', 2.2], ['Hexenkopfnebel', 'Witch Head Nebula', 'IC 2118', 76.23, -7.25, 180, 'ref', 1.8], ['Thors Helm', 'Thor’s Helmet', 'NGC 2359', 109.62, -13.22, 12, 'em', 2],
+    ['NGC 7822', 'NGC 7822', 'NGC 7822', 0.9, 67.15, 80, 'em', 2.3], ['Irisnebel', 'Iris Nebula', 'NGC 7023', 315.4, 68.17, 18, 'ref', 2.5], ['Kokonnebel', 'Cocoon Nebula', 'IC 5146', 328.38, 47.27, 12, 'em', 2.2],
+    ['Schmetterlingsnebel', 'Butterfly Nebula', 'IC 1318', 305.56, 40.26, 90, 'em', 2.4], ['Tulpennebel', 'Tulip Nebula', 'Sh2-101', 299.99, 35.29, 18, 'em', 2.1], ['Höhlennebel', 'Cave Nebula', 'Sh2-155', 344.2, 62.62, 50, 'em', 2.1],
+    ['Löwennebel', 'Lion Nebula', 'Sh2-132', 334.82, 56.1, 40, 'em', 2], ['Spaghettinebel', 'Spaghetti Nebula', 'Sh2-240', 85.25, 28.11, 180, 'em', 1.8], ['Fischkopfnebel', 'Fishhead Nebula', 'IC 1795', 36.37, 62.02, 25, 'em', 2.1],
+    ['Kaulquappennebel', 'Tadpoles Nebula', 'IC 410', 80.69, 33.41, 45, 'em', 2.3], ['Spinnennebel', 'Spider Nebula', 'IC 417', 82.02, 34.42, 13, 'em', 1.8], ['NGC 1333', 'NGC 1333', 'NGC 1333', 52.32, 31.42, 20, 'ref', 2],
+    ['Trifidnebel', 'Trifid Nebula', 'M20', 270.63, -22.99, 28, 'em', 2.5], ['Eulennebel und M108', 'Owl Nebula and M108', 'M97', 168.3, 55.35, 50, 'gal', 2.2], ['Helixnebel', 'Helix Nebula', 'NGC 7293', 337.41, -20.84, 18, 'em', 2.2],
+    ['M106', 'M106', 'M106', 184.74, 47.31, 19, 'gal', 2.3], ['Sonnenblumengalaxie', 'Sunflower Galaxy', 'M63', 198.95, 42.03, 13, 'gal', 2.1], ['Black-Eye-Galaxie', 'Black Eye Galaxy', 'M64', 194.18, 21.68, 10, 'gal', 1.8],
+    ['Sombrerogalaxie', 'Sombrero Galaxy', 'M104', 190, -11.62, 9, 'gal', 2], ['NGC 2903', 'NGC 2903', 'NGC 2903', 143.04, 21.5, 13, 'gal', 1.8], ['Nadelgalaxie', 'Needle Galaxy', 'NGC 4565', 189.09, 25.99, 16, 'gal', 2.2],
+    ['Walgalaxie', 'Whale Galaxy', 'NGC 4631', 190.53, 32.54, 16, 'gal', 2], ['NGC 891', 'NGC 891', 'NGC 891', 35.64, 42.35, 12, 'gal', 2], ['NGC 7331 und Stephans Quintett', 'NGC 7331 and Stephan’s Quintet', 'NGC 7331', 339.27, 34.42, 30, 'gal', 2.1],
+    ['IC 342', 'IC 342', 'IC 342', 56.7, 68.1, 21, 'gal', 2], ['Feuerwerksgalaxie', 'Fireworks Galaxy', 'NGC 6946', 308.72, 60.15, 12, 'gal', 2.1], ['NGC 2403', 'NGC 2403', 'NGC 2403', 114.21, 65.6, 23, 'gal', 2],
+    ['M74', 'M74', 'M74', 24.17, 15.78, 10, 'gal', 1.7], ['Kugelsternhaufen M3', 'M3 Cluster', 'M3', 205.55, 28.38, 18, 'cl', 2], ['Kugelsternhaufen M5', 'M5 Cluster', 'M5', 229.64, 2.08, 23, 'cl', 2],
+    ['Kugelsternhaufen M15', 'M15 Cluster', 'M15', 322.49, 12.17, 18, 'cl', 1.9], ['Kugelsternhaufen M92', 'M92 Cluster', 'M92', 259.28, 43.14, 14, 'cl', 1.8], ['Sternhaufen M35', 'M35 Cluster', 'M35', 92.25, 24.35, 28, 'cl', 1.8],
+    ['Sternhaufen M37', 'M37 Cluster', 'M37', 88.08, 32.55, 24, 'cl', 1.8], ['Wildentenhaufen', 'Wild Duck Cluster', 'M11', 282.77, -6.27, 14, 'cl', 1.8], ['Carolines Rose', 'Caroline’s Rose', 'NGC 7789', 359.37, 56.71, 25, 'cl', 1.7]
   ].map(([de, eng, id, ra, dec, size, type, love]) => ({ name: t(de, eng), id, ra, dec, size, type, love }));
   // Eigene Ausrüstung (local/custom.js): astro = { focal: mm, sensor: [breit, hoch] in mm, narrowband: true }
   const gear = () => window.HOMEPLAN_LOCAL?.astro || {};
@@ -109,6 +123,53 @@
     for (let i = 0; i < 72 && down(b); i++) b += STEP;
     return { from: a, to: b };
   };
+  // ── Zielplaner: Punkte je Ziel aus Höhe, freier Sicht, Mond, Bildfeld und Filter ──
+  // sight = was vom Standort aus frei ist: ab welcher Höhe, und welche Richtungen verstellt sind (0 = Süden, dann je 45° nach Westen)
+  let sight = { min: 25, zu: [] };
+  const free = h => h.alt / RAD > sight.min && !sight.zu.includes(((Math.round(h.az / RAD / 45) % 8) + 8) % 8);
+  // Wie gut ein Filter zu einer Objektart passt, und wie viel davon bei Mondlicht verloren geht
+  const FILTER = {
+    dual: { em: [1, 0.3], ref: [0.12, 0.8], gal: [0.12, 0.8], cl: [0.12, 0.6] },
+    tri: { em: [0.94, 0.62], ref: [0.92, 0.85], gal: [0.92, 0.85], cl: [0.92, 0.55] },
+    none: { em: [0.62, 0.88], ref: [0.95, 0.92], gal: [0.95, 0.92], cl: [0.95, 0.6] }
+  };
+  const MIX = ['M42', 'M20', 'NGC 2264', 'IC 405', 'IC 5146']; // Leuchtnebel mit blauem Anteil: ein enger Filter verschenkt den
+  const filters = () => gear().filters || [{ name: gear().narrowband ? t('Schmalbandfilter', 'narrowband filter') : '', kind: gear().narrowband ? 'dual' : 'none' }];
+  const HOURS = STEP / 3600000;
+  const rank = (slots, most = 99) => {
+    const f = field();
+    const moons = slots.map(s => { const m = moon(s.T); return m.alt > 0 ? { ...m, g: m.lit ** 1.2 * min(1, m.alt / RAD / 35 + 0.25) } : null; });
+    return DSO.map(o => {
+      const at = slots.map(s => place(o.ra, o.dec, s.T));
+      const ok = at.map(free);
+      const n = ok.filter(Boolean).length;
+      if (!n) return null;
+      const glow = at.map((h, i) => {
+        const m = moons[i];
+        if (!m) return 0;
+        const sep = Math.acos(max(-1, min(1, sin(h.alt) * sin(m.alt) + cos(h.alt) * cos(m.alt) * cos(h.az - m.az)))) / RAD;
+        return m.g * (1 - 0.65 * min(1, sep / 110));
+      });
+      const best = filters().map(x => {
+        const [fit, loss] = FILTER[x.kind]?.[o.type] || FILTER.none[o.type];
+        const k = x.kind === 'dual' && MIX.includes(o.id) ? fit * 0.86 : fit;
+        return { x, q: at.reduce((s, h, i) => s + (ok[i] ? k * (1 - loss * glow[i]) * (0.3 + 0.7 * sin(h.alt)) : 0), 0) / n };
+      }).sort((a, b) => b.q - a.q)[0];
+      const r = f ? o.size / 60 / f[0] : 0.5;
+      const frame = r < 0.07 ? 0.4 : r < 0.12 ? 0.62 : r < 0.25 ? 0.84 : r < 1.15 ? 1 : r < 1.9 ? 0.8 : 0.55;
+      const top = max(...at.map((h, i) => (ok[i] ? h.alt / RAD : -90)));
+      const i = at.findIndex(h => h.alt / RAD === top);
+      // Längstes Stück ohne Unterbrechung
+      let run = null;
+      let span = null;
+      ok.forEach((y, q) => { if (y && run && slots[q].T - slots[run[1]].T <= STEP * 1.5) run[1] = q; else run = y ? [q, q] : null; if (run && (!span || run[1] - run[0] > span[1] - span[0])) span = [...run]; });
+      const seen = glow.filter((_, q) => ok[q]);
+      return { ...o, top, at: slots[i].T, from: slots[span[0]].T, to: slots[span[1]].T + STEP, hours: n * HOURS, filter: best.x, glow: seen.reduce((a, b) => a + b, 0) / n, ratio: r,
+        curve: at.map((h, q) => [slots[q].T, h.alt / RAD, ok[q]]), score: Math.round(100 * min(1, n * HOURS / 4) ** 0.55 * min(1, best.q * 1.08) * frame * (0.7 + 0.1 * o.love)) };
+    }).filter(Boolean).sort((a, b) => b.score - a.score).slice(0, most);
+  };
+  // Stunden mit freier Sicht in der Nacht um T, ohne Wetter: für „nur noch kurz gut“ und „wird noch besser“
+  const hoursAt = (o, T) => { let n = 0; for (let q = T - 9 * 3600000; q < T + 9 * 3600000; q += STEP) if (sky.sun(q).alt / RAD < -14 && free(place(o.ra, o.dec, q))) n++; return n * HOURS; };
   const report = (now = Date.now()) => {
     const n = night(now);
     const all = [];
@@ -128,19 +189,7 @@
     const mean = known.length ? known.reduce((s, x) => s + x.cloud, 0) / known.length : null;
     const light = !known.length ? 'none' : hrs >= 2 ? 'green' : hrs >= 1 || mean < 60 ? 'yellow' : 'red';
     const use = best.length >= 3 ? best : dark;
-    const f = field();
-    const nb = gear().narrowband;
-    const picks = DSO.map(o => {
-      const alts = use.map(s => place(o.ra, o.dec, s.T).alt / RAD);
-      const good = alts.filter(a => a > 25).length;
-      const top = max(...alts, -90);
-      if (!good || top < 32) return null;
-      const glare = use.reduce((s, x) => s + x.moon, 0) / use.length;
-      const fit = f ? (q => (q < 0.12 ? 0.35 : q < 0.3 ? 0.75 : q < 1.15 ? 1 : 0.6))(o.size / 60 / f[0]) : 1;
-      const calm = o.type === 'em' ? (nb ? 1.25 - glare * 0.15 : 1 - glare * 0.45) : 1 - glare * 0.7;
-      const i = alts.indexOf(top);
-      return { ...o, top, at: use[i].T, score: o.love * fit * calm * (good / alts.length) * (0.4 + 0.6 * sin(min(90, top) * RAD)) };
-    }).filter(Boolean).sort((a, b) => b.score - a.score).slice(0, 6);
+    const picks = rank(use, 6);
     const glare = use.filter(s => s.moon > 0.3);
     return { ...n, all, dark, light, hrs, mean, clear: best.length ? [best[0].T, best.at(-1).T + STEP] : null, picks, moon: moon((n.from + n.to) / 2), glare: glare.length > use.length / 3, tonight: n.from - now < 20 * 3600000 };
   };
@@ -235,9 +284,59 @@
     if (!view.on) return;
     place3d.lines = cat.lines.map(l => { const o = new Float32Array(l.length / 2 * 3); for (let i = 0; i < l.length / 2; i++) put(o, i * 3, l[i * 2], l[i * 2 + 1]); return o; });
     place3d.names = cat.names.map(([de, la, ra, d, rank]) => { const v = [0, 0, 0]; put(v, 0, ra, d); return { name: en ? la : de, rank, v }; });
+    place3d.fotos = fotos.map(f => {
+      const [x, y] = [f.grad / 2, f.grad * f.h / f.b / 2];
+      const v = [0, 0, 0];
+      put(v, 0, f.ra, f.dec);
+      return { ...f, kind: 'foto', v, alt: asin(v[1]), k: [[-x, y], [x, y], [-x, -y]].map(([p, q]) => { const o = [0, 0, 0]; put(o, 0, ...corner(f, p, q)); return o; }) };
+    });
     place3d.dso = DSO.map(o => { const v = [0, 0, 0]; put(v, 0, o.ra, o.dec); return { ...o, kind: 'dso', v, alt: asin(v[1]) }; });
   };
 
+  // Eigene fertige Fotos (js/modern-fotos.js) an ihrem echten Platz. Ecken aus Bildmitte, Breite und Drehung
+  let fotos = [];
+  const pics = new Map();
+  const corner = (f, x, y) => { // x nach rechts, y nach oben, in Grad ab der Mitte
+    const d = f.dreh * RAD;
+    const m = f.spiegel ? -1 : 1;
+    const E = (-cos(d) * m * x + sin(d) * y) * RAD;
+    const N = (sin(d) * m * x + cos(d) * y) * RAD;
+    const d0 = f.dec * RAD;
+    const q = cos(d0) - N * sin(d0);
+    return [f.ra + atan2(E, q) / RAD, atan2(sin(d0) + N * cos(d0), hypot(E, q)) / RAD];
+  };
+  const picture = (src, now) => {
+    let i = pics.get(src);
+    if (!i && now) { i = new Image(); i.onload = () => { last = ''; window.HomePlanFast?.wake(); }; i.src = src; pics.set(src, i); }
+    return i?.complete && i.naturalWidth ? i : null;
+  };
+  const drawFotos = (g, at, inside, label, deg) => {
+    place3d.fotos.forEach(o => {
+      if (o.v[1] < 0) return;
+      const c = at(o.v);
+      const [a, b, d] = o.k.map(v => at(v));
+      const wide = o.grad * deg;
+      if (!c || !a || !b || !d || !inside(c, wide)) return;
+      const img = (wide * min(2, devicePixelRatio || 1) > 620 && picture(o.src, true)) || picture(o.klein, true);
+      if (img) {
+        const [w, h] = [img.naturalWidth, img.naturalHeight];
+        g.save();
+        g.transform((b[0] - a[0]) / w, (b[1] - a[1]) / w, (d[0] - a[0]) / h, (d[1] - a[1]) / h, a[0], a[1]);
+        g.drawImage(img, 0, 0);
+        g.restore();
+      }
+      const e = [b[0] + d[0] - a[0], b[1] + d[1] - a[1]];
+      const chosen = view.sel?.kind === 'foto' && view.sel.id === o.id;
+      g.strokeStyle = chosen ? '#ffffff' : 'rgba(190,210,255,.55)';
+      g.lineWidth = chosen ? 1.6 : 1;
+      g.beginPath();
+      [a, b, e, d].forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])));
+      g.closePath();
+      g.stroke();
+      if (look.fov > 6) { const low = max(a[1], b[1], d[1], e[1]); g.textAlign = 'center'; label(o.name, c[0], low + 17, '#fff', 13, 650); g.textAlign = 'left'; }
+      hits.push({ o, p: c });
+    });
+  };
   // Wohin das Teleskop schaut (js/modern-nina.js): Rektaszension und Deklination in Grad, now = schon auf heute gerechnet
   let scope = null;
   const scopeAt = s => world(s.now ? horizon(s.ra * RAD, s.dec * RAD, view.on ? view.T : Date.now()) : place(s.ra, s.dec, view.on ? view.T : Date.now()));
@@ -321,7 +420,7 @@
     const px = min(2, devicePixelRatio || 1);
     const beat = view.on ? Math.floor(performance.now() / 90) : 0; // Funkeln nur in der Sternansicht
     const cut = !walk && groundGrid.visible ? plate(W, H) : [];
-    const key = [W, H, cut.map(p => p.map(Math.round)).join(), place3d.T, place3d.north, place3d.full, beat, view.lines, view.sel?.name, scope && [scope.ra, scope.dec, scope.slewing].join(), fx.toFixed(1), fy.toFixed(1), ox.toFixed(1), oy.toFixed(1), R.flat().map(v => v.toFixed(4))].join();
+    const key = [W, H, cut.map(p => p.map(Math.round)).join(), place3d.T, place3d.north, place3d.full, beat, view.lines, view.sel?.name, scope && [scope.ra, scope.dec, scope.slewing].join(), fx.toFixed(1), fy.toFixed(1), ox.toFixed(1), oy.toFixed(1), R.flat().map(v => v.toFixed(view.on ? 6 : 4))].join();
     if (key === last) return;
     last = key;
     if (canvas.width !== Math.round(W * px) || canvas.height !== Math.round(H * px)) { canvas.width = Math.round(W * px); canvas.height = Math.round(H * px); }
@@ -418,6 +517,7 @@
     }
     if (!view.on) return;
 
+    drawFotos(g, at, inside, label, deg);
     if (view.lines) {
       place3d.names.forEach(o => { if (o.v[1] < 0.05 || (o.rank > 1 && deg < 14)) return; const p = at(o.v); if (inside(p)) { g.textAlign = 'center'; label(o.name.toUpperCase(), p[0], p[1], 'rgba(150,180,255,.5)', 11, 600); g.textAlign = 'left'; } });
       cat.bright.forEach(([i, de, eng]) => { if (cat.mag[i] > (deg > 16 ? 2.6 : 1.4) || S[i * 3 + 1] < 0.02) return; const p = at(S, i * 3); if (inside(p)) label(en ? eng : de, p[0] + 8, p[1] + 4, 'rgba(226,234,255,.72)'); });
@@ -427,6 +527,7 @@
     const free = (x, y, w) => { const r = [x, y - 12, x + w, y + 4]; if (used.some(u => r[0] < u[2] && r[2] > u[0] && r[1] < u[3] && r[3] > u[1])) return false; used.push(r); return true; };
     [...place3d.dso].sort((a, b) => (b.id === view.sel?.id) - (a.id === view.sel?.id) || picks.includes(b.id) - picks.includes(a.id)).forEach(o => {
       const chosen = view.sel?.id === o.id;
+      if (!chosen && place3d.fotos.some(f => hypot((f.ra - o.ra) * cos(o.dec * RAD), f.dec - o.dec) < f.grad / 2)) return; // dort hängt schon ein eigenes Foto
       if (o.v[1] < 0.02 || !(chosen || picks.includes(o.id) || deg > 20)) return;
       const p = at(o.v);
       if (!inside(p)) return;
@@ -494,6 +595,7 @@
   let cam = null;
   let fly = null;
   const look = { yaw: 0, pitch: 0.6, fov: 62 };
+  const NEAR = () => (fotos.length ? 1.5 : 8); // in eigene Fotos darf man weit hinein
   const aim = o => ({ yaw: atan2(-o.v[0], -o.v[2]), pitch: asin(o.v[1]) });
   const turnTo = (to, ms = 1100) => {
     const dy = atan2(sin(to.yaw - look.yaw), cos(to.yaw - look.yaw));
@@ -504,6 +606,13 @@
     const tip = $('.as-sel');
     if (!o) { tip.innerHTML = `<span>${t('Ziehen: umsehen. Mit zwei Fingern oder dem Mausrad: näher ran. Antippen zeigt, was es ist.', 'Drag to look around. Pinch or scroll to zoom. Tap to identify.')}</span>`; return; }
     const alt = Math.round(o.alt / RAD);
+    if (o.kind === 'foto') {
+      tip.innerHTML = '<b></b><span></span><div class="as-links"></div><div class="as-fit"></div>';
+      tip.children[0].textContent = o.name;
+      tip.children[1].textContent = [o.info, alt > 0 ? t(`${alt}° hoch`, `${alt}° up`) : t('gerade unter dem Horizont', 'below the horizon'), t(`${o.grad.toFixed(1).replace('.', ',')}° breit`, `${o.grad.toFixed(1)}° wide`)].filter(Boolean).join(', ');
+      tip.children[2].innerHTML = `<button type="button" data-as="foto">${t('Foto ansehen', 'View photo')}</button><button type="button" data-as="fit">${t('Ausrichten', 'Align')}</button>`;
+      return;
+    }
     const extra = o.kind === 'moon' ? `${Math.round(o.lit * 100)} % ${o.waxing ? t('beleuchtet, zunehmend', 'lit, waxing') : t('beleuchtet, abnehmend', 'lit, waning')}` : o.kind === 'dso' ? `${o.id}, ${{ em: t('Leuchtnebel', 'emission nebula'), gal: t('Galaxie', 'galaxy'), ref: t('Sternhaufen mit Nebel', 'cluster with nebula'), cl: t('Sternhaufen', 'star cluster') }[o.type]}` : t('Planet', 'planet');
     const f = field();
     const fit = o.kind === 'dso' && f ? (o.size / 60 > f[0] * 1.15 ? t('Größer als dein Bildfeld.', 'Larger than your frame.') : o.size / 60 < f[0] * 0.12 ? t('Klein in deinem Bildfeld.', 'Small in your frame.') : t('Passt gut in dein Bildfeld (weißer Rahmen).', 'Fits your frame well (white box).')) : '';
@@ -525,7 +634,12 @@
     const i = $('input');
     if (rep) { i.value = String((T - rep.from) / (rep.to - rep.from) * 1000); bar.style.setProperty('--tm', `${max(0, min(100, i.value / 10))}%`); }
     $('[data-as="now"]').hidden = live;
-    if (view.sel && cat) { compute(T); const s = view.sel; const fresh = s.kind === 'dso' ? place3d.dso.find(d => d.id === s.id) : s.kind === 'moon' ? place3d.moon : place3d.planets.find(p => p.k === s.k); if (fresh) { view.sel = fresh; info(fresh); } }
+    if (view.sel?.kind === 'foto' && cat) { // nah dran: mitdrehen, sonst wandert das Foto aus dem Bild
+      const was = aim(view.sel);
+      compute(T);
+      const fresh = place3d.fotos.find(f => f.id === view.sel.id);
+      if (fresh) { view.sel = fresh; if (look.fov < 30 && !fly) { const to = aim(fresh); look.yaw += atan2(sin(to.yaw - was.yaw), cos(to.yaw - was.yaw)); look.pitch += to.pitch - was.pitch; } }
+    } else if (view.sel && cat) { compute(T); const s = view.sel; const fresh = s.kind === 'dso' ? place3d.dso.find(d => d.id === s.id) : s.kind === 'moon' ? place3d.moon : place3d.planets.find(p => p.k === s.k); if (fresh) { view.sel = fresh; info(fresh); } }
     window.HomePlanFast?.wake();
   };
   const paintNight = () => {
@@ -554,8 +668,27 @@
     bar.dataset.light = rep.light;
     $('.as-head b').textContent = w.head;
     $('.as-head span').textContent = w.text;
-    $('.as-picks').innerHTML = rep.picks.map(p => `<button type="button" data-dso="${p.id}" aria-pressed="false">${p.name}<small>${Math.round(p.top)}°</small></button>`).join('');
+    $('.as-picks').innerHTML = fotos.slice(0, 24).map(f => `<button type="button" class="is-foto" data-foto="${f.id}"><img alt="" src="${f.klein}"><span></span></button>`).join('') + rep.picks.map(p => `<button type="button" data-dso="${p.id}" aria-pressed="false">${p.name}<small>${Math.round(p.top)}°</small></button>`).join('');
+    $('.as-picks').querySelectorAll('.is-foto span').forEach((s, i) => { s.textContent = fotos[i].name; });
     paintNight();
+  };
+  // Zum eigenen Foto fliegen und so nah ran, dass es das Bild füllt
+  const showFoto = id => {
+    const f = fotos.find(x => x.id === id);
+    if (!view.on || !f) return;
+    if (place(f.ra, f.dec, view.T).alt < 0.12) {
+      let best = { a: -9 };
+      for (let T = rep.from; T <= rep.to; T += STEP) { const a = place(f.ra, f.dec, T).alt; if (a > best.a) best = { a, T }; }
+      if (best.a < 0.08) { window.showToast?.(t('Dieses Ziel kommt heute Nacht nicht über den Horizont', 'This target does not rise tonight')); return; }
+      setT(best.T, false);
+    }
+    compute(view.T);
+    const o = place3d.fotos.find(x => x.id === id);
+    select(o);
+    const box = document.getElementById('canvas-container');
+    const high = hypot(f.grad, f.grad * f.h / f.b) * 1.3;
+    if (view.move) view.move.ms = 1;
+    turnTo({ ...aim(o), fov: max(2, min(50, high / min(1, box.clientWidth / box.clientHeight))) }, 3200);
   };
   async function enter(id) {
     if (view.on) return;
@@ -662,6 +795,9 @@
       const b = e.target.closest('button');
       if (!b) return;
       if (b.dataset.as === 'exit') exit();
+      else if (b.dataset.foto) showFoto(Number(b.dataset.foto));
+      else if (b.dataset.as === 'foto') window.HomePlanFotos?.large(view.sel.id);
+      else if (b.dataset.as === 'fit') { const x = $('.as-fit'); if (x.firstChild) x.replaceChildren(); else window.HomePlanFotos?.adjust(x, view.sel); window.HomePlanTime?.frame?.(true, bar); }
       else if (b.dataset.as === 'now') setT(Date.now(), true);
       else if (b.dataset.as === 'lines') { view.lines = !view.lines; b.setAttribute('aria-pressed', String(view.lines)); last = ''; } else if (b.dataset.dso) {
         const p = rep.picks.find(x => x.id === b.dataset.dso);
@@ -684,14 +820,18 @@
     stage.addEventListener('pointerdown', e => {
       if (!grab(e)) return;
       e.stopPropagation();
+      if (e.pointerType === 'mouse') { fingers.clear(); if (e.button) return; }
       fingers.set(e.pointerId, [e.clientX, e.clientY]);
       tap = fingers.size === 1 ? { x: e.clientX, y: e.clientY } : null;
       fly = null;
       view.move && (view.move.ms = 1);
     }, true);
+    // Maustaste nicht mehr gedrückt, aber das Loslassen ging verloren (z. B. außerhalb des Fensters)
+    addEventListener('blur', () => fingers.clear());
     addEventListener('pointermove', e => {
       const f = fingers.get(e.pointerId);
-      if (!view.on || !f) return;
+      if (!f) return;
+      if (!view.on || (e.pointerType === 'mouse' && !(e.buttons & 1))) { fingers.delete(e.pointerId); tap = null; return; }
       const old = [...fingers.values()].map(v => [...v]);
       const k = look.fov * RAD / stage.clientHeight;
       const dx = e.clientX - f[0];
@@ -699,7 +839,7 @@
       f[0] = e.clientX; f[1] = e.clientY;
       if (fingers.size === 2) {
         const [a, b] = [...fingers.values()];
-        look.fov = max(8, min(85, look.fov * hypot(old[0][0] - old[1][0], old[0][1] - old[1][1]) / max(20, hypot(a[0] - b[0], a[1] - b[1]))));
+        look.fov = max(NEAR(), min(85, look.fov * hypot(old[0][0] - old[1][0], old[0][1] - old[1][1]) / max(20, hypot(a[0] - b[0], a[1] - b[1]))));
       } else {
         look.yaw += dx * k / max(0.35, cos(look.pitch));
         look.pitch = max(-0.5, min(1.5, look.pitch + dy * k));
@@ -712,10 +852,10 @@
       const near = hits.map(h => ({ ...h, d: hypot(h.p[0] - (e.clientX - b.left), h.p[1] - (e.clientY - b.top)) })).sort((x, y) => x.d - y.d)[0];
       select(near && near.d < 34 ? near.o : null);
       tap = null;
-    }));
+    }, true)); // vor dem stopPropagation unten, sonst bleibt der Himmel an der Maus kleben
     // Türen und Geräte sollen beim Umsehen nicht reagieren
     ['pointerup', 'click'].forEach(n => stage.addEventListener(n, e => { if (grab(e) && e.target.tagName === 'CANVAS') e.stopPropagation(); }, true));
-    stage.addEventListener('wheel', e => { if (!grab(e)) return; e.preventDefault(); e.stopPropagation(); look.fov = max(8, min(85, look.fov * (1 + e.deltaY * 0.0011))); }, { capture: true, passive: false });
+    stage.addEventListener('wheel', e => { if (!grab(e)) return; e.preventDefault(); e.stopPropagation(); look.fov = max(NEAR(), min(85, look.fov * (1 + e.deltaY * 0.0011))); }, { capture: true, passive: false });
   }
 
   // ── Astro-Ampel auf der Startseite ──────────────────────────────────────
@@ -731,7 +871,7 @@
   box2.innerHTML = `<h2><span>Astro</span></h2><div class="na-row"></div>`;
   const slot = el => {
     const grid = document.querySelector('.dash-main .view[data-view="v0"] > .grid');
-    const row = box2.lastChild;
+    const row = box2.querySelector('.na-row');
     if (el.parentElement !== row) { if (el === card) row.prepend(el); else row.append(el); }
     if (grid && box2.parentElement !== grid) (grid.querySelector(':scope > .k-summary2') || grid.lastElementChild)?.after(box2);
     box2.hidden = ![...row.children].some(x => !x.hidden);
@@ -784,11 +924,22 @@
   }
 
   window.HomePlanStars = {
+    rank, hoursAt,
+    get sight() { return sight; },
+    set sight(v) { sight = { min: max(5, min(60, Number(v?.min) || 25)), zu: Array.isArray(v?.zu) ? v.zu.map(Number) : [] }; refresh(); },
     get on() { return view.on; },
     slot,
     get scope() { return scope; },
     set scope(s) { scope = s; last = ''; },
     lookAt: s => { if (view.on && s) turnTo({ ...aim({ v: scopeAt(s) }), fov: 34 }); },
+    targets: DSO,
+    field,
+    showFoto,
+    // Ziel aus dem Zielplaner: zur besten Uhrzeit hinschauen
+    showTarget: (id, T) => { const o = DSO.find(x => x.id === id); if (!view.on || !o) return; if (T && place(o.ra, o.dec, view.T).alt < sight.min * RAD) setT(T, false); compute(view.T); const v = place3d.dso.find(x => x.id === id); select(v); if (view.move) view.move.ms = 1; turnTo({ ...aim(v), fov: field() ? 14 : 30 }, 2600); },
+    set fotos(l) { fotos = l; place3d.T = 0; last = ''; if (view.on) fill(); },
+    // Vorschau beim Ausrichten, gespeichert wird in js/modern-fotos.js
+    moveFoto: (id, v) => { fotos = fotos.map(f => (f.id === id ? { ...f, ...v } : f)); place3d.T = 0; last = ''; window.HomePlanFast?.wake(); },
     refit: () => window.HomePlanTime?.frame?.(true, bar),
     // Bekanntes Ziel höchstens 1,5 Grad neben dem Teleskop
     nearest: s => DSO.map(o => ({ o, d: hypot((o.ra - s.ra) * cos(o.dec * RAD), o.dec - s.dec) })).filter(x => x.d < 1.5).sort((a, b) => a.d - b.d)[0]?.o,

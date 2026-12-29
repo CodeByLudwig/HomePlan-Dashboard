@@ -201,6 +201,7 @@
     const gd = shots.some(b => b.rms);
     $('.az-side').innerHTML = `<h3>${t('Nacht', 'Night')} ${esc(label(night.at))}</h3>
       <div class="az-tiles">${tile(num(shots.length), shots.length === 1 ? t('Bild', 'Frame') : t('Bilder', 'Frames'))}${tile(sum(shots) ? time(sum(shots)) : null, t('Belichtet', 'Exposed'))}${tile(h.length ? `${num(avg(h), 2)} px` : null, t('Sterngröße im Schnitt', 'Average star size'))}${tile(best ? clock(best.x) : null, t('Schärfstes Bild', 'Sharpest frame'))}${tile(d.rms ? `${num(avg(d.rms), 2)}″` : null, t('Nachführfehler im Schnitt', 'Average guiding error'))}${tile(low === null ? null : `${num(low, 1)}°`, t('Kälteste Temperatur', 'Coldest temperature'))}</div>
+      ${window.HomePlanFilm && per.some(p => shots.filter(s => s.bild && s.ziel === p.n).length > 4) ? `<button type="button" class="is-film" data-az="film"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.500v13l11-6.500z"/></svg>${t('Film der Nacht', 'Film of the night')}</button>` : ''}
       ${per.length ? `<ul class="az-targets">${per.map(p => `<li><b>${esc(p.n)}</b><span>${num(p.c)} ${p.c === 1 ? t('Bild', 'frame') : t('Bilder', 'frames')}, ${clock(p.a)} ${t('bis', 'to')} ${clock(p.b)}${p.sec ? `, ${time(p.sec)}` : ''}${p.hfr ? `, HFR ${num(p.hfr, 2)}` : ''}</span></li>`).join('')}</ul>` : ''}`;
     out.innerHTML = `<div class="az-charts">${charts.map(c => { const s = c.s.map((x, i) => [x, i]).filter(([x]) => d[x[0]]?.length); return `<section><h3>${esc(c[en ? 'en' : 'de'])}<small>${esc(c.hint || '')}</small>${s.length === 1 ? `<output>${num(d[s[0][0][0]].at(-1).v * (c.k || 1), c.d)}${c.unit === 'px' ? ' px' : c.unit}</output>` : ''}</h3>${s.length > 1 ? `<p class="az-legend">${s.map(([x, i]) => `<span><i style="background:${C[i]}"></i>${esc(x[1])}</span>`).join('')}</p>` : ''}<div class="az-plot" data-c="${c.id}"></div></section>`; }).join('')}</div>
       ${charts.length ? '' : `<p class="az-msg">${t('Für diese Nacht gibt es keine Messwerte.', 'No measurements for this night.')}</p>`}
@@ -326,8 +327,8 @@
       <div class="az-body"><div class="az-nights" role="group" aria-label="${t('Nacht wählen', 'Choose night')}"></div>
       <div class="az-stage"><figure><button type="button" class="az-pic" data-az="full" aria-label="${t('Bild groß zeigen', 'Show image large')}"></button><figcaption class="az-cap" role="status"></figcaption>
         <button type="button" class="az-step is-prev" data-step="1" aria-label="${t('Älteres Bild', 'Older image')}">${ARROW}</button><button type="button" class="az-step" data-step="-1" aria-label="${t('Neueres Bild', 'Newer image')}">${ARROW}</button></figure><div class="az-side"></div></div>
-      <div class="az-reel"><div class="az-strip" role="group" aria-label="${t('Aufnahmen dieser Nacht', 'Frames of this night')}"></div><div class="az-tabs" role="group" aria-label="${t('Gestapelte Bilder', 'Stacked images')}"></div></div>
-      <section class="az-guide" hidden></section><div class="az-data"></div></div>`;
+      <div class="az-reel"><div class="az-tabs" role="group" aria-label="${t('Gestapelte Bilder', 'Stacked images')}"></div><div class="az-strip" role="group" aria-label="${t('Aufnahmen dieser Nacht', 'Frames of this night')}"></div></div>
+      <section class="az-guide" hidden></section><div class="az-data"></div><section class="az-fotos"></section></div>`;
     const row = e => {
       const b = shown().find(x => x.id === Number(e.target.closest('[data-row]')?.dataset.row));
       if (!b) return;
@@ -342,7 +343,7 @@
       const b = e.target.closest('button');
       if (!b) return;
       if (b.dataset.step) { const l = shown().slice().reverse(); const n = l[l.findIndex(x => x.id === pic?.id) + Number(b.dataset.step)]; if (n) { pic = n; follow = n === l[0]; drawPic(); } } else if (b.dataset.shot) { pic = shown().find(x => x.id === Number(b.dataset.shot)); follow = pic === shown().at(-1); drawPic(); } else if (b.dataset.stack) { pic = stacks[b.dataset.stack]; follow = false; drawPic(); } else if (b.dataset.night) pick(Number(b.dataset.night));
-      else if (b.dataset.az === 'close') dlg.close(); else if (b.dataset.az === 'again') start(); else if (b.dataset.az === 'full') { if (b.firstChild) full(); } else if (b.dataset.az === 'sky') { const s = window.HomePlanStars; dlg.close(); Promise.resolve(s.enter()).then(() => s.lookAt(s.scope)); }
+      else if (b.dataset.az === 'close') dlg.close(); else if (b.dataset.az === 'again') start(); else if (b.dataset.az === 'film') window.HomePlanFilm.open({ base, shots: shown(), title: label(night.at) }); else if (b.dataset.az === 'full') { if (b.firstChild) full(); } else if (b.dataset.az === 'sky') { const s = window.HomePlanStars; dlg.close(); Promise.resolve(s.enter()).then(() => s.lookAt(s.scope)); }
     });
     let width = 0;
     const ro = new ResizeObserver(() => { const w = dlg?.clientWidth; if (w && w !== width) { if (width) drawNight(); width = w; } });
@@ -350,6 +351,7 @@
     document.body.append(dlg);
     dlg.showModal();
     ro.observe(dlg);
+    window.HomePlanFotos?.mount(dlg.querySelector('.az-fotos'));
     timer = setInterval(tick, 5000);
     guide = setInterval(drawGuide, 3000);
     drawGuide();
@@ -365,6 +367,7 @@
   card.innerHTML = `<span class="na-txt"><small class="na-kick"><i class="nn-dot" aria-hidden="true"></i>${t('Astro-Zentrale', 'Astro centre')}</small><b></b><small></small></span><span class="na-prog" hidden><i></i></span>`;
   card.addEventListener('click', e => { e.stopPropagation(); open(); });
   let latest = null;
+  let heap = null;
   const paint = () => {
     const n = nina();
     const q = n?.state.seq;
@@ -377,7 +380,8 @@
     const p = card.querySelector('.na-prog');
     p.hidden = !(q?.running && q.all);
     if (!p.hidden) p.firstChild.style.width = `${Math.min(100, q.done / q.all * 100)}%`;
-    const src = latest?.bild ? `${base}/bild/${latest.bild}` : '';
+    // Gibt es aus dieser Nacht ein gestapeltes Bild, ist das schöner als die letzte Einzelaufnahme
+    const src = heap ? `${base}/stapel?${new URLSearchParams({ ziel: heap.ziel, filter: heap.filter, t: Math.round(heap.zeit) })}` : latest?.bild ? `${base}/bild/${latest.bild}` : '';
     if ((card.dataset.src || '') !== src) {
       card.dataset.src = src;
       const img = new Image();
@@ -390,7 +394,11 @@
   };
   const look = async () => {
     if (document.hidden || dlg || !card.offsetParent && card.isConnected) return;
-    try { latest = (await get('/naechte')).naechte[0] || null; } catch { /* Karte bleibt, wie sie ist */ }
+    try {
+      const r = await get('/naechte');
+      latest = r.naechte[0] || null;
+      heap = latest && r.stapel.filter(s => s.zeit >= latest.nacht).sort((x, y) => y.zeit - x.zeit)[0] || null;
+    } catch { /* Karte bleibt, wie sie ist */ }
     paint();
   };
   paint();

@@ -1,0 +1,53 @@
+/* Startseite in Bereichen (js/modern-home.js): Überblick, Astro, Musik, Klima, Sicherheit und Energie */
+html[data-ui="neu"] [data-view="v0"].active > .grid.grid.grid > .card { order: 70 !important; }
+html[data-ui="neu"] [data-view="v0"].active > .grid.grid.grid > .card.k-summary2 { order: 10 !important; }
+html[data-ui="neu"] [data-view="v0"].active > .grid.grid.grid > .card.k-tiles { order: 12 !important; }
+html[data-ui="neu"] [data-view="v0"].active > .grid.grid.grid > .card.n-astrobox { order: 15 !important; }
+html[data-ui="neu"] [data-view="v0"].active > .grid.grid.grid > .card.k-media { order: 22 !important; }
+html[data-ui="neu"] [data-view="v0"].active > .grid.grid.grid > .card.k-media.n-playing { order: 21 !important; }
+html[data-ui="neu"] [data-view="v0"].active > .grid.grid.grid > .card.k-roomtemps { order: 31 !important; }
+html[data-ui="neu"] [data-view="v0"].active > .grid.grid.grid > .card.mz-vent-card { order: 32 !important; }
+html[data-ui="neu"] [data-view="v0"].active > .grid.grid.grid > .card.k-forecast { order: 33 !important; }
+html[data-ui="neu"] [data-view="v0"].active > .grid.grid.grid > .card.k-stack { order: 41 !important; }
+html[data-ui="neu"] [data-view="v0"].active > .grid.grid.grid > .card.k-history { order: 42 !important; }
+.nh-musik { order: 20; } .nh-klima { order: 30; } .nh-schutz { order: 40; }
+
+/* „Gerade aktiv“ unter den vier Kacheln; ist nichts an, fehlt die Zeile */
+html[data-ui="neu"] .dash-main .k-active.k-active.nh-aktiv { padding: 12px 0 0 !important; }
+html[data-ui="neu"] .dash-main .k-active.k-active.nh-aktiv.n-empty { display: none !important; }
+
+.nh-head { display: none; }
+html[data-ui="neu"] .nh-head:not([hidden]) { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; margin: 6px 0 -6px; padding: 0 4px; border: 0; background: none; color: var(--p-fg); font: inherit; font-size: 18px; font-weight: 700; text-align: left; cursor: pointer; }
+.nh-head::after { content: ''; order: 1; flex: 1; height: 1px; background: var(--p-line); }
+.nh-head svg { order: 2; flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: .7; transition: transform .2s; }
+.nh-head[aria-expanded="false"] svg { transform: rotate(-90deg); }
+.nh-head:focus-visible { outline: 2px solid #60a5fa; outline-offset: 2px; border-radius: 12px; }
+html[data-ui="neu"] [data-view="v0"] > .grid.grid.grid.nh-zu-musik > .card.k-media,
+html[data-ui="neu"] [data-view="v0"] > .grid.grid.grid.nh-zu-klima > .card:is(.k-roomtemps, .mz-vent-card, .k-forecast),
+html[data-ui="neu"] [data-view="v0"] > .grid.grid.grid.nh-zu-schutz > .card:is(.k-stack, .k-history) { display: none !important; }
+
+/* Der Tacho steht in „Energie & Charts“, der Verlauf nennt den aktuellen Wert schon */
+html[data-ui="neu"] [data-view="v0"] > .grid.grid.grid > .card.k-dial { display: none !important; }
+html[data-ui="neu"] body[data-tab="v0"] .hero .chip2.nh-twice { display: none !important; }
+
+/* Pausierte Geräte: eine schlanke Zeile mit Cover, Titel und Tasten */
+html[data-ui="neu"] [data-view="v0"] > .grid > .k-media:not(.n-playing) :is(.mz-prog-row, .slider-row, .m-info, .mz-cover-sync-btn) { display: none !important; }
+html[data-ui="neu"] [data-view="v0"] > .grid > .k-media:not(.n-playing) .m-head .mz-media-art { width: 52px !important; height: 52px !important; }
+html[data-ui="neu"] [data-view="v0"] > .grid.grid.grid > .k-media:not(.n-playing):not([style*="display: none"]):not([style*="display:none"]) { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 16px; min-height: 0 !important; }
+html[data-ui="neu"] [data-view="v0"] > .grid.grid.grid > .k-media:not(.n-playing) > h2 { grid-column: 1 / -1; margin: 0 !important; }
+html[data-ui="neu"] [data-view="v0"] > .grid.grid.grid > .k-media:not(.n-playing) > .m-head { grid-column: 1; min-width: 0; margin: 0 !important; }
+html[data-ui="neu"] [data-view="v0"] > .grid.grid.grid > .k-media:not(.n-playing) > .m-ctl { grid-column: 2; display: flex !important; gap: 8px; margin: 0 !important; }
+html[data-ui="neu"] [data-view="v0"] > .grid.grid.grid > .k-media:not(.n-playing) > .m-ctl .tile { flex: none; width: 52px !important; min-width: 0 !important; min-height: 48px !important; }
+
+@media (min-width: 1000px) {
+  html[data-ui="neu"] [data-view="v0"] > .grid.grid.grid > .card:is(.k-tiles, .k-history) { grid-column: 1 / -1 !important; }
+  html[data-ui="neu"] [data-view="v0"] > .grid.grid.grid > .card.k-stack { grid-column: span 6 !important; }
+  html[data-ui="neu"] [data-view="v0"] > .grid.grid.grid > .k-tiles > .tiles { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)) !important; }
+  html[data-ui="neu"] [data-view="v0"] > .grid.grid.grid > .k-tiles .tile { min-height: 62px !important; flex-direction: row !important; align-items: center; justify-content: center; gap: 12px; }
+  html[data-ui="neu"] body[data-tab="v0"] .hero.hero .chip2 { flex: 1 1 0; }
+}
+@media (max-width: 768px) {
+  /* Am Handy reicht bei Pause der Startknopf */
+  html[data-ui="neu"] [data-view="v0"] > .grid.grid.grid > .k-media:not(.n-playing) > .m-ctl .tile:not([data-cap="speaker_playing"]) { display: none !important; }
+  html[data-ui="neu"] body[data-tab="v0"] .hero.hero .chip2 { flex: 1 0 auto; padding: 0 8px !important; gap: 5px !important; font-size: 12.5px !important; }
+}

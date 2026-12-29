@@ -1,5 +1,23 @@
 # Änderungen
 
+## 2.7.0 – 29.12.2026
+
+### Neu
+- Vorhersage zum Aufbauen: zeigt für die nächsten acht Nächte, wann es lange genug klar ist, ab wann sich das Aufbauen lohnt und ob sich drei Wettermodelle einig sind.
+- Zielplaner: Rangliste der besten Ziele für jede dieser Nächte, passend zu Standort, Wolken, Mond, freier Sicht, Teleskop, Kamera und Filtern. Mit Vorschaubild im eigenen Bildfeld, Uhrzeit, Höhe und Grund.
+- Eigene fertige Astrofotos: Sie hängen am echten Platz im Sternenhimmel und laufen als Galerie im Sperrbildschirm. `umbrel/astro/foto.py` lädt sie hoch und misst den Platz.
+- Film der Nacht: zeigt, wie das Bild mit jeder Aufnahme besser wird, zum Speichern als Video.
+- Livestack-Bilder je Ziel und Filter in der Astro-Zentrale.
+- Der Assistent kennt die Vorhersage und die besten Ziele.
+- 42 weitere Ziele im Sternenhimmel.
+
+### Geändert
+- Aufgeräumte Startseite mit einklappbaren Bereichen. „Gerade aktiv“ steckt jetzt in „Zuhause im Blick“.
+
+### Behoben
+- Der Sternenhimmel bleibt beim Umsehen nicht mehr an der Maus hängen.
+- Fenster der Astro-Zentrale rutschen beim Scrollen nicht mehr weg.
+
 ## 2.6.0 – 29.12.2026
 
 ### Neu

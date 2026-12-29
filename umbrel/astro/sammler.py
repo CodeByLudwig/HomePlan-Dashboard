@@ -31,6 +31,11 @@ with open(os.path.join(DATA, "sammler.json"), encoding="utf-8") as f:
     CFG = json.load(f)
 PICS = os.path.join(DATA, "bilder")
 os.makedirs(PICS, exist_ok=True)
+FOTOS = os.path.join(DATA, "fotos")  # fertig bearbeitete Fotos, werden nie von selbst gelöscht
+os.makedirs(FOTOS, exist_ok=True)
+HIMMEL = os.path.join(DATA, "himmel")
+os.makedirs(HIMMEL, exist_ok=True)
+SICHT = os.path.join(DATA, "sicht.json")
 DAY = 86400
 EVERY = float(CFG.get("takt", 30))  # Messwerte; nach neuen Bildern wird alle LOOK Sekunden gesehen
 LOOK = min(5.0, EVERY)
@@ -46,6 +51,7 @@ CREATE TABLE IF NOT EXISTS werte(name TEXT, zeit REAL, nacht INTEGER, wert REAL,
 CREATE INDEX IF NOT EXISTS werte_nacht ON werte(nacht);
 CREATE TABLE IF NOT EXISTS ereignisse(zeit REAL, nacht INTEGER, name TEXT, PRIMARY KEY(zeit, name)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS stapel(ziel TEXT, filter TEXT, zeit REAL, datei TEXT, PRIMARY KEY(ziel, filter)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS fotos(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, info TEXT, zeit REAL, b INTEGER, h INTEGER, ra REAL, dec REAL, grad REAL, dreh REAL, spiegel INTEGER);
 """)
 
 if "rms" not in [r[1] for r in DB.execute("PRAGMA table_info(bilder)")]:
@@ -153,14 +159,14 @@ def samples():
     write("INSERT OR REPLACE INTO werte VALUES(?,?,?,?)", [(k, now, night(now), v) for k, v in ((k, number(v)) for k, v in out.items()) if v is not None])
 
 
-def save(name, data):
+def save(name, data, folder=PICS):
     """Nur echte JPEG speichern, und erst wenn sie ganz da sind."""
     if not data.startswith(b"\xff\xd8"):
         raise ValueError("kein Bild")
-    tmp = os.path.join(PICS, name + ".neu")
+    tmp = os.path.join(folder, name + ".neu")
     with open(tmp, "wb") as f:
         f.write(data)
-    os.replace(tmp, os.path.join(PICS, name))
+    os.replace(tmp, os.path.join(folder, name))
 
 
 def rms_of(text):
@@ -207,7 +213,11 @@ def stacks():
         target, flt = str(s.get("Target")), str(s.get("Filter"))
         name = "s_" + hashlib.sha1(f"{target}|{flt}".encode()).hexdigest()[:16] + ".jpg"
         path = "/livestack/image/" + urllib.parse.quote(target, safe="") + "/" + urllib.parse.quote(flt, safe="")
-        data = NINA.get(path, {"stream": "true", "resize": "true", "size": "2000x1333", "quality": 90}, 60)[0]
+        try:
+            data = NINA.get(path, {"stream": "true", "resize": "true", "size": "2000x1333", "quality": 90}, 60)[0]
+        except Exception as e:  # ein Filter ohne Bild darf die anderen nicht aufhalten
+            print("Stapel fehlt:", target, flt, e)
+            continue
         old = os.path.join(PICS, name)
         if os.path.isfile(old) and open(old, "rb").read() == data:
             continue
@@ -292,6 +302,36 @@ def one(n):
     return {"werte": werte, "bilder": pics, "ereignisse": rows("SELECT zeit, name FROM ereignisse WHERE nacht=? ORDER BY zeit DESC LIMIT 80", (n,))}
 
 
+# ── Fertige Fotos ───────────────────────────────────────────────────────────
+# ra, dec = Bildmitte (J2000, Grad), grad = Bildbreite in Grad, dreh = Richtung von "oben" im Bild (0 = Norden, 90 = Osten)
+FIELDS = {"ra": (0, 360), "dec": (-90, 90), "grad": (0.02, 60), "dreh": (-360, 360), "spiegel": (0, 1)}
+SPALTEN = ("id", "name", "info", "zeit", "b", "h", "ra", "dec", "grad", "dreh", "spiegel")
+
+
+def foto_fields(d):
+    out = {k: str(d[k]).strip()[:200] for k in ("name", "info") if k in d}
+    for k, (lo, hi) in FIELDS.items():
+        if k in d:
+            v = number(d[k])
+            if v is None or not lo <= v <= hi:
+                raise ValueError(k)
+            out[k] = v
+    return out
+
+
+def foto_new(d, data):
+    b, h = int(d["b"]), int(d["h"])
+    if not (100 <= b <= 20000 and 100 <= h <= 20000):
+        raise ValueError("Größe")
+    f = {"name": "Foto", "info": "", **foto_fields(d), "zeit": time.time(), "b": b, "h": h}
+    if not data.startswith(b"\xff\xd8"):
+        raise ValueError("kein JPEG")
+    with LOCK, DB:
+        n = DB.execute(f"INSERT INTO fotos({','.join(f)}) VALUES({','.join('?' * len(f))})", list(f.values())).lastrowid
+    save(f"{n}.jpg", data, FOTOS)
+    return n
+
+
 class Web(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     timeout = 30
@@ -307,16 +347,61 @@ class Web(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", cache)
         self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Vary", "Origin")
         origin = self.headers.get("Origin")
         if origin in CFG.get("dashboards", []):
             self.send_header("Access-Control-Allow-Origin", origin)
-            self.send_header("Vary", "Origin")
-            self.send_header("Access-Control-Allow-Headers", "X-HomePlan")
+            self.send_header("Access-Control-Allow-Headers", "X-HomePlan, Content-Type")
         self.end_headers()
         self.wfile.write(body)
 
     def do_OPTIONS(self):
         self.send(204, b"")
+
+    def do_POST(self):
+        try:
+            self.change()
+        except (BrokenPipeError, ConnectionResetError, TimeoutError):
+            self.close_connection = True
+        except (KeyError, ValueError, TypeError) as x:
+            self.send(400, {"Success": False, "Error": f"ungültig: {x}"})
+        except Exception as x:
+            print("Ändern ging nicht:", x, flush=True)
+            self.send(500, {"Success": False, "Error": "Sammler"})
+
+    def change(self):
+        """Fotos anlegen, ändern, löschen. Der Kopf X-HomePlan hält fremde Webseiten draußen."""
+        size = int(self.headers.get("Content-Length") or 0)
+        if self.headers.get("X-HomePlan") != "1" or not 0 <= size <= 30_000_000:
+            self.close_connection = True
+            return self.send(403 if size <= 30_000_000 else 413, {"Success": False, "Error": "nicht erlaubt"})
+        body = self.rfile.read(size)
+        url = urllib.parse.urlsplit(self.path)
+        path = url.path.removeprefix("/astro")
+        if path == "/sicht":  # freie Sicht am Standort, für alle Geräte gleich
+            d = json.loads(body)
+            v = {"min": max(5, min(60, int(d["min"]))), "zu": sorted({int(x) for x in d["zu"] if 0 <= int(x) <= 7})}
+            with open(SICHT, "w", encoding="utf-8") as f:
+                json.dump(v, f)
+            return self.send(200, v)
+        if path == "/foto":
+            return self.send(200, {"id": foto_new(dict(urllib.parse.parse_qsl(url.query)), body)})
+        m = re.fullmatch(r"/foto/(\d{1,9})(/klein|/weg)?", path)
+        if not m or not rows("SELECT 1 FROM fotos WHERE id=?", (int(m[1]),)):
+            return self.send(404, {"Success": False, "Error": "unbekannt"})
+        n = int(m[1])
+        if m[2] == "/klein":
+            save(f"k_{n}.jpg", body, FOTOS)
+        elif m[2] == "/weg":
+            write("DELETE FROM fotos WHERE id=?", [(n,)])
+            for name in (f"{n}.jpg", f"k_{n}.jpg"):
+                if os.path.isfile(os.path.join(FOTOS, name)):
+                    os.remove(os.path.join(FOTOS, name))
+        else:
+            f = foto_fields(json.loads(body))
+            if f:
+                write(f"UPDATE fotos SET {','.join(k + '=?' for k in f)} WHERE id=?", [(*f.values(), n)])
+        return self.send(200, {"id": n})
 
     def do_GET(self):
         try:
@@ -344,6 +429,43 @@ class Web(BaseHTTPRequestHandler):
             q = dict(urllib.parse.parse_qsl(url.query))
             r = rows("SELECT datei FROM stapel WHERE ziel=? AND filter=?", (q.get("ziel", ""), q.get("filter", "")))
             return self.file(r and os.path.join(PICS, r[0][0]), "no-cache")
+        if path == "/himmel":  # Vorschaubild aus der Himmelsdurchmusterung DSS2, einmal geholt und dann aufgehoben
+            q = dict(urllib.parse.parse_qsl(url.query))
+            try:
+                ra, dec, grad, b = float(q["ra"]), float(q["dec"]), float(q["grad"]), int(q["b"])
+            except (KeyError, ValueError):
+                return self.send(400, {"Error": "ra, dec, grad, b"})
+            if not (0 <= ra < 360 and -90 <= dec <= 90 and 0.05 <= grad <= 20 and b in (480, 1200)):
+                return self.send(400, {"Error": "ra, dec, grad, b"})
+            name = os.path.join(HIMMEL, f"{ra:.2f}_{dec:.2f}_{grad:.2f}_{b}.jpg")
+            if not os.path.isfile(name):
+                if len(os.listdir(HIMMEL)) > 600:
+                    return self.send(507, {"Error": "voll"})
+                try:
+                    with urllib.request.urlopen("https://alasky.cds.unistra.fr/hips-image-services/hips2fits?hips=CDS%2FP%2FDSS2%2Fcolor&projection=TAN&format=jpg"
+                                                f"&ra={ra:.2f}&dec={dec:.2f}&fov={grad:.2f}&width={b}&height={b * 2 // 3}", timeout=25) as r:
+                        pic = r.read(5_000_000)
+                except (OSError, ValueError):
+                    pic = b""
+                if pic[:2] != b"\xff\xd8":
+                    return self.send(502, {"Error": "Himmelskarte antwortet nicht"})
+                tmp = f"{name}.{threading.get_ident()}"
+                with open(tmp, "wb") as f:
+                    f.write(pic)
+                os.replace(tmp, name)
+            return self.file(name, "max-age=31536000, immutable")
+        if path == "/plan":
+            sicht = None
+            if os.path.isfile(SICHT):
+                with open(SICHT, encoding="utf-8") as f:
+                    sicht = json.load(f)
+            done = rows("SELECT ziel, SUM(sekunden), COUNT(*) FROM bilder WHERE ziel<>'' GROUP BY ziel")
+            return self.send(200, {"sicht": sicht, "gesammelt": [dict(zip(("ziel", "sekunden", "bilder"), r)) for r in done]})
+        if path == "/fotos":
+            return self.send(200, [dict(zip(SPALTEN, x)) for x in rows(f"SELECT {','.join(SPALTEN)} FROM fotos ORDER BY id DESC")])
+        if m := re.fullmatch(r"/foto/(\d{1,9})(/klein)?", path):
+            big, small = (os.path.join(FOTOS, f"{k}{m[1]}.jpg") for k in ("", "k_"))
+            return self.file(small if m[2] and os.path.isfile(small) else big, "max-age=31536000, immutable")
         if path.startswith("/nina/v2/api/"):
             return self.nina(path.removeprefix("/nina/v2/api"), url.query)
         return self.send(404, {"Success": False, "Error": "unbekannt"})

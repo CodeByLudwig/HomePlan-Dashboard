@@ -1,5 +1,5 @@
 /* Astro-Zentrale (js/modern-astro.js). Immer dunkel, damit sie nachts nicht blendet. */
-dialog.az { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; color-scheme: dark; background: radial-gradient(120% 60% at 80% 0, #16224a, #0b1024 60%) #0b1024; color: #f3f6ff; font: 15px/1.45 system-ui, sans-serif; }
+dialog.az { position: fixed !important; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; color-scheme: dark; background: radial-gradient(120% 60% at 80% 0, #16224a, #0b1024 60%) #0b1024; color: #f3f6ff; font: 15px/1.45 system-ui, sans-serif; }
 .az * { box-sizing: border-box; }
 .az [hidden] { display: none !important; }
 .az header { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 10px; padding: calc(12px + env(safe-area-inset-top)) 22px 12px; background: rgb(11 16 36 / .94); border-bottom: 1px solid rgb(148 178 255 / .16); }
@@ -31,7 +31,7 @@ html[data-ui="neu"] .az .az-step.is-prev { right: auto; left: 14px; transform: s
 .az-side h3 { font-size: 21px; font-weight: 700; }
 .az-reel { margin-top: 14px; }
 .az-pic.is-busy img, .az-data.is-busy { opacity: .55; }
-.az-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.az-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
 .az-tabs:empty { display: none; }
 .az-tabs small { margin-right: 8px; }
 .az-nights { display: flex; gap: 8px; margin: 0 0 16px; padding: 3px 3px 8px; overflow-x: auto; scrollbar-width: thin; }

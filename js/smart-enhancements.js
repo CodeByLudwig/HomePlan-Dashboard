@@ -2459,6 +2459,8 @@
       moods: ctx.moods || [],
       rooms: (ctx.roborockRooms || []).map(r => `${r.id}|${r.label}`)
     };
+    // Fragen rund um Astrofotografie: die berechnete Rangliste mitgeben, dann rät die KI nicht
+    if (/astro|telesk|aufbau|klare nacht|fotograf|nebel|galax|himmel|stern|belicht|nina|nebula|telescope|night sky/i.test(query)) compactCtx.astro = await window.HomePlanPlan?.summary?.().catch(() => undefined);
     const mcpServers = getMcpServers();
     const mcpSelected = selectMcpToolsForQuery(mcpServers, query, 12);
     const hasMcp = mcpSelected.length > 0;

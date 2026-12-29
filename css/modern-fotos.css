@@ -1,0 +1,66 @@
+/* Fertige Astrofotos (js/modern-fotos.js) und Film der Nacht (js/modern-film.js) */
+.az-fotos { margin-top: 26px; }
+.az-fotos h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 12px; font-size: 19px; }
+.az-fotos h3 small { font-size: 13.5px; font-weight: 500; color: #a9b6d8; }
+.fo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+html[data-ui="neu"] .fo-grid button, .fo-add { position: relative; display: block; aspect-ratio: 3 / 2; min-width: 0; margin: 0; padding: 0; overflow: hidden; border: 1px solid rgb(148 178 255 / .26); border-radius: 16px; background: #0b1024; color: #fff; font: inherit; cursor: pointer; }
+.fo-grid img { width: 100%; height: 100%; object-fit: cover; }
+.fo-grid button span { position: absolute; inset: auto 0 0; padding: 26px 14px 11px; background: linear-gradient(transparent, rgb(5 8 22 / .86)); font-size: 14.5px; font-weight: 650; text-align: left; }
+html[data-ui="neu"] .fo-grid button[aria-expanded="true"] { border-color: #7fb0ff; box-shadow: 0 0 0 2px #3b82f6; }
+.fo-add { display: grid !important; place-content: center; gap: 4px; border-style: dashed; text-align: center; }
+.fo-add input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.fo-add small { color: #a9b6d8; font-size: 13px; }
+.fo-add:focus-within, html[data-ui="neu"] .fo-grid button:focus-visible { outline: 2px solid #9cc0ff; outline-offset: 2px; }
+@media (hover: hover) { .fo-add:hover, html[data-ui="neu"] .fo-grid button:hover { border-color: rgb(160 190 255 / .65); } }
+.fo-edit { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; margin-top: 14px; padding: 16px; border: 1px solid rgb(148 178 255 / .2); border-radius: 18px; background: #121a36; }
+.fo-edit label { display: grid; gap: 6px; font-size: 13.5px; color: #c3cdea; }
+html[data-ui="neu"] .fo-edit input { width: 100%; min-height: 44px; box-sizing: border-box; padding: 0 13px; border: 1px solid rgb(148 178 255 / .3); border-radius: 12px; background: #0b1024; color: #fff; font: inherit; font-size: 16px; }
+.fo-acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 9px; }
+.fo-edit p { grid-column: 1 / -1; margin: 0; font-size: 14px; color: #c3cdea; }
+html[data-ui="neu"] .az .is-film { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 50px; margin-top: 14px; border-radius: 16px; font-weight: 650; }
+.is-film svg { width: 20px; height: 20px; fill: currentColor; }
+@media (max-width: 700px) { .fo-grid { grid-template-columns: 1fr 1fr; gap: 9px; } .fo-grid button span { padding: 22px 10px 8px; font-size: 13.5px; } }
+
+/* Film der Nacht */
+dialog.fi { position: fixed !important; inset: 0; width: 100%; height: 100dvh; max-width: none; max-height: none; box-sizing: border-box; margin: 0; padding: calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom)); border: 0; background: #04060f; color: #fff; }
+dialog.fi[open] { display: flex; flex-direction: column; gap: 12px; }
+.fi-stage { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; }
+.fi canvas { max-width: 100%; max-height: 100%; border-radius: 14px; background: #080c1c; }
+.fi-load { position: absolute; padding: 10px 18px; border-radius: 99px; background: rgb(18 26 54 / .92); font-size: 15px; font-variant-numeric: tabular-nums; }
+.fi-load[hidden], .fi [hidden] { display: none !important; }
+.fi-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; }
+.fi-pick { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; }
+html[data-ui="neu"] .fi button { min-height: 44px; margin: 0; padding: 0 18px; border: 1px solid rgb(148 178 255 / .3); border-radius: 99px; background: #151d3b; color: #fff; font: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer; }
+html[data-ui="neu"] .fi button[aria-pressed="true"] { border-color: #7fb0ff; background: #1f3b7a; }
+html[data-ui="neu"] .fi button.is-main { border-color: transparent; background: #2563eb; }
+html[data-ui="neu"] .fi button:disabled { opacity: .45; cursor: default; }
+html[data-ui="neu"] .fi button:focus-visible { outline: 2px solid #9cc0ff; outline-offset: 2px; }
+
+/* Foto im Sternenhimmel ausrichten */
+.as-sel .as-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.as-fit { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px 14px; margin-top: 8px; } .as-fit:empty { display: none; }
+.as-fit label { display: grid; gap: 2px; font-size: 13px; } .as-fit input { width: 100%; min-height: 28px; } .as-fit > div { display: flex; gap: 8px; align-items: end; }
+
+/* Galerie auf dem Sperrbildschirm: volles Bild, dunkler Schleier hinter Uhr und Knöpfen */
+.lk-foto, .lk-foto img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lk-foto { overflow: hidden; pointer-events: none; }
+.lk-foto img { object-fit: cover; opacity: 0; transition: opacity 2.4s; animation: lk-zug 60s ease-out both; } .lk-foto img.is-on { opacity: 1; }
+@keyframes lk-zug { from { transform: scale(1); } to { transform: scale(1.07); } }
+.has-foto .lk-foto::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(4 7 18 / .5), rgb(4 7 18 / .12) 42%, rgb(4 7 18 / .72) 88%); }
+.lk-cap { display: none; }
+.has-foto .lk-cap { position: absolute; z-index: 1; left: calc(26px + env(safe-area-inset-left)); top: calc(22px + env(safe-area-inset-top)); display: grid; gap: 1px; max-width: min(44vw, 340px); color: #fff; font-size: 13.5px; line-height: 1.35; text-align: left; text-shadow: 0 1px 6px rgb(0 0 0 / .8); pointer-events: none; }
+.lk-cap b { font-size: 16px; } .lk-cap span { opacity: .86; }
+html[data-ui="neu"][data-theme] body .dash-saver.has-foto { --p-fg: #f4f7ff; --p-mut: #dbe4f7; color: #f4f7ff !important; background: #04060f !important; }
+html[data-ui="neu"][data-theme] .dash-saver.has-foto .sv-time { background: none; color: #fff; -webkit-text-fill-color: #fff; text-shadow: 0 2px 24px rgb(0 0 0 / .45); }
+html[data-ui="neu"][data-theme] .dash-saver.has-foto :is(.sv-date, .lk-wx, .lk-hint, .lk-keys b, .lk-keys small) { color: #f0f4ff; text-shadow: 0 1px 8px rgb(0 0 0 / .7); }
+html[data-ui="neu"][data-theme] .dash-saver.has-foto .lk-wx .n-i { color: #cfe0ff; }
+html[data-ui="neu"][data-theme] .dash-saver.has-foto .lk-keys button:not(.is-on):not([data-lk="ask"]) span { background: rgb(30 40 72 / .72); border-color: rgb(255 255 255 / .2); color: #fff; }
+html[data-ui="neu"][data-theme] .dash-saver.has-foto :is(.n-card.is-music, .lk-tray button) { background: rgb(20 28 54 / .84); border-color: rgb(255 255 255 / .18); color: #fff; }
+.has-foto .lk-back { display: none; }
+.is-night :is(.lk-foto, .lk-cap) { display: none !important; }
+@media (max-width: 699px) and (orientation: portrait) { .has-foto .lk-cap { left: 0; right: 0; max-width: none; padding: 0 24px; text-align: center; } }
+@media (prefers-reduced-motion: reduce) { .lk-foto img { animation: none; transition: none; } }
+html[data-ui="neu"] #hp-3d-root .as-picks .is-foto { padding-left: 5px; }
+.as-picks .is-foto img { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; }
+html[data-ui="neu"] #hp-3d-root :is(.as-links, .as-fit) button { min-height: 40px; padding: 0 14px; border: 1px solid rgb(148 178 255 / .3); border-radius: 99px; background: rgb(255 255 255 / .07); color: #fff; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+html[data-ui="neu"] #hp-3d-root .as-fit button:is(.is-main, [aria-pressed="true"]) { background: #2563eb; border-color: transparent; }
