@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.8.1 – 29.12.2026
+
+### Geändert
+- Neues App-Icon im Stil des Dashboards: Haus unter dem Nachthimmel mit warmem Fenster und Mond. Browser, iPhone und Android zeigen jetzt alle dasselbe, ohne schwarze Ecken.
+
 ## 2.8.0 – 29.12.2026
 
 ### Neu
