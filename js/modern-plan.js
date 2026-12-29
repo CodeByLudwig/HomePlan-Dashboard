@@ -11,7 +11,7 @@
   const t = (de, eng) => (en ? eng : de);
   const loc = en ? 'en-GB' : 'de-DE';
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-  const clock = T => new Date(T).toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' });
+  const clock = T => new Date(T).toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit', timeZone: window.HOMEPLAN_ZONE });
   const num = (v, d = 1) => v.toLocaleString(loc, { maximumFractionDigits: d });
   const day = 864e5;
   const base = !cfg.sammler ? '' : location.protocol === 'https:' ? `${location.origin}/astro` : String(cfg.sammler).replace(/\/+$/, '');
@@ -83,7 +83,7 @@
       const long = hours >= Math.min(3, dark.length / 3 * 0.7) && hours >= 1;
       const m = S.moon((from + to) / 2);
       const seen = dark.filter(s => s.w);
-      return { n, from, to, known, hours, cloud: seen.length ? Math.round(seen.reduce((q, s) => q + s.w.cloud, 0) / seen.length) : null, gust, agree, models: votes.length, moon: Math.round(m.lit * 100), level: !known ? '' : long && gust < 50 ? 'good' : hours >= 1.5 ? 'ok' : 'bad',
+      return { n, from, to, known, hours, cloud: seen.length ? Math.round(seen.reduce((q, s) => q + s.w.cloud, 0) / seen.length) : null, gust, agree, models: votes.length, moon: Math.round(m.lit * 100), phase: { lit: m.lit, more: S.moon((from + to) / 2 + day).lit > m.lit }, level: !known ? '' : long && gust < 50 ? 'good' : hours >= 1.5 ? 'ok' : 'bad',
         start: best[0]?.T, end: best.length ? best.at(-1).T + STEP : null, build: best.length ? Math.max(best[0].T - 3600000, from - 1800000, now) : null };
     });
   };
@@ -101,7 +101,81 @@
     const hope = seen.filter(o => o.agree).sort((x, y) => y.agree - x.agree || x.cloud - y.cloud)[0];
     return { o: null, at: hope?.n, title: t('Vorerst keine klare Nacht', 'No clear night for now'), text: hope ? t(`Kleine Chance: ${hope.n ? dayName(hope, true) : 'heute Nacht'}, da ${hope.agree === 1 ? 'sagt' : 'sagen'} ${hope.agree} von ${hope.models} Wettermodellen klar.`, `Small chance: ${hope.n ? dayName(hope, true) : 'tonight'}, ${hope.agree} of ${hope.models} weather models say clear.`) : t(`Die nächsten ${seen.length} Nächte sind zu bewölkt.`, `The next ${seen.length} nights are too cloudy.`) };
   };
-  const bars = l => l.map(o => `<i class="is-${o.level || 'none'}" style="--h:${Math.min(1, o.hours / 8).toFixed(2)}"></i>`).join('');
+  // ── Himmel als Bild: Sterne, Mond in seiner echten Phase, Wolken steigen von unten bis zur Bedeckung ──
+  const { rand, bank, course } = S.clouds;
+  // through: nur der helle Teil, schwach über den Wolken, damit der Mond immer durchscheint
+  const lune = (x, y, R, m, through) => {
+    const k = m.lit;
+    return `<g transform="translate(${x} ${y}) rotate(-18)${m.more ? '' : ' scale(-1 1)'}"${through ? ' opacity=".5"' : ''}>${through ? '' : `<circle r="${R}" fill="#26335f"/>`}<path d="M0 ${-R}A${R} ${R} 0 0 1 0 ${R}A${(R * Math.abs(1 - 2 * k)).toFixed(1)} ${R} 0 0 ${k < 0.5 ? 0 : 1} 0 ${-R}" fill="#fff3cf"/></g>`;
+  };
+  const dots = (n, w, h, rnd, big = 1) => `<g fill="#fff">${Array.from({ length: n }, () => `<circle cx="${(rnd() * w).toFixed(1)}" cy="${(rnd() * h).toFixed(1)}" r="${((0.45 + rnd() ** 4 * 0.9) * big).toFixed(1)}" opacity="${(0.4 + rnd() * 0.6).toFixed(2)}"/>`).join('')}</g>`;
+  const disc = o => {
+    if (o.cloud === null) return '<span class="pl-sky is-none"></span>';
+    const rnd = rand(11 + o.n * 7);
+    const c = o.cloud / 100;
+    const y = 70 - c * 66;
+    return `<span class="pl-sky is-${o.level}"><svg viewBox="0 0 64 64">${dots(16, 64, 64, rnd)}${lune(32, 29, 14, o.phase)}${c < 0.04 ? '' : bank(() => y - 3, 64, 64, 25, rnd, '#53608c', 0.5) + bank(() => y + 9, 64, 64, 21, rnd, '#5f6c98', 0.72) + lune(32, 29, 14, o.phase, true)}</svg></span>`;
+  };
+  // Die gewählte Nacht als Bild: Dämmerung, Wolken, Bahn des Mondes und des besten Ziels. Der Finger wählt die Uhrzeit
+  const DUSK = [[90, [226, 142, 92]], [0, [203, 112, 92]], [-4, [118, 74, 122]], [-8, [50, 58, 122]], [-13, [22, 32, 78]], [-18, [8, 12, 32]], [-90, [8, 12, 32]]];
+  const tint = alt => {
+    const i = DUSK.findIndex((d, q) => q && alt >= d[0]);
+    const [[h1, c1], [h0, c0]] = [DUSK[i - 1], DUSK[i]];
+    const k = (alt - h0) / (h1 - h0 || 1);
+    return `rgb(${c0.map((v, q) => Math.round(v + (c1[q] - v) * k)).join(' ')})`;
+  };
+  const DEG = 180 / Math.PI;
+  const pano = (p, n, w, o) => {
+    const h = 200;
+    const { from, to } = p.rep;
+    const all = p.rep.all;
+    const pts = all.map(s => ({ T: s.T, c: wxAt(s.T, n)?.cloud ?? null })).filter(s => s.c !== null);
+    const at = pts.length > 5 ? course(pts, from, to, w) : null;
+    const X = T => (T - from) / (to - from) * w;
+    const Y = alt => h - 6 - Math.max(-4, alt) / 90 * (h - 32);
+    const top = x => h + 14 - at(x) * (h - 24);
+    const rnd = rand(29 + n);
+    const track = f => { let up = false; return all.map(s => { const alt = f(s.T) * DEG; if (alt < 0) { up = false; return ''; } const d = `${up ? 'L' : 'M'}${X(s.T).toFixed(1)} ${Y(alt).toFixed(1)}`; up = true; return d; }).join(''); };
+    const best = o && all.map(s => ({ T: s.T, alt: S.place(o.ra, o.dec, s.T).alt * DEG })).reduce((q, s) => (s.alt > q.alt ? s : q));
+    const hrs = Array.from({ length: 5 }, (_, i) => from + (to - from) * i / 4);
+    const html = `<figure class="pl-pano"><div><svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><defs><linearGradient id="pl-dusk">${all.map(s => `<stop offset="${((s.T - from) / (to - from)).toFixed(3)}" stop-color="${tint(s.sun)}"/>`).join('')}</linearGradient></defs><rect width="${w}" height="${h}" fill="url(#pl-dusk)"/>
+      <g transform="translate(${w * 0.12} 0) scale(.76 1)">${dots(Math.round(w / 7), w, h, rnd)}</g>${at ? bank(x => top(x) - 5, w, h, 46, rnd, '#53608c', 0.42) + bank(x => top(x) + 10, w, h, 36, rnd, '#5f6c98', 0.6) : ''}
+      <path class="is-moon" d="${track(T => S.moon(T).alt)}"/>${o ? `<path class="is-aim" d="${track(T => S.place(o.ra, o.dec, T).alt)}"/><text x="${Math.max(70, Math.min(w - 70, X(best.T))).toFixed(0)}" y="${(Y(best.alt) - 12).toFixed(0)}" text-anchor="middle">${esc(o.name)}</text>` : ''}
+      <line class="is-time" y1="0" y2="${h}"/><g class="pl-moon"></g><circle class="pl-aim" r="6"/></svg><input type="range" min="0" max="1000" step="1" aria-label="${t('Uhrzeit in der Nacht', 'Time of night')}"></div><figcaption>${hrs.map(T => `<span>${clock(T)}</span>`).join('')}</figcaption><p class="pl-read"></p></figure>`;
+    const wire = box => {
+      const input = box.querySelector('input');
+      const line = box.querySelector('.is-time');
+      const disc = box.querySelector('.pl-moon');
+      const dot = box.querySelector('.pl-aim');
+      const mid = S.moon((from + to) / 2);
+      disc.innerHTML = lune(0, 0, 15, { lit: mid.lit, more: S.moon((from + to) / 2 + day).lit > mid.lit });
+      const show = () => {
+        const T = from + (to - from) * input.value / 1000;
+        const x = X(T);
+        const m = S.moon(T).alt * DEG;
+        const cover = at ? Math.round(Math.max(0, Math.min(1, at(x))) * 100) : null;
+        const alt = o ? S.place(o.ra, o.dec, T).alt * DEG : -1;
+        const sun = sky.sun(T).alt * DEG;
+        line.setAttribute('x1', x); line.setAttribute('x2', x);
+        disc.setAttribute('transform', `translate(${x.toFixed(1)} ${Y(m).toFixed(1)})`);
+        disc.style.opacity = m < 0 ? 0 : at && Y(m) > top(x) ? 0.62 : 1;
+        dot.setAttribute('cx', x); dot.setAttribute('cy', Y(alt)); dot.style.opacity = alt < 0 ? 0 : 1;
+        const say = [cover === null ? '' : t(`${cover} % Wolken`, `${cover}% cloud`), sun > -12 ? t('noch zu hell', 'still too bright') : '', o ? (alt < 0 ? t(`${o.name} noch nicht zu sehen`, `${o.name} not visible`) : t(`${o.name} ${Math.round(alt)}° hoch`, `${o.name} ${Math.round(alt)}° up`)) : '', m < 0 ? t('kein Mond', 'no moon') : t(`Mond ${Math.round(m)}° hoch`, `moon ${Math.round(m)}° up`)].filter(Boolean);
+        box.querySelector('.pl-read').innerHTML = `<b>${clock(T)}</b>${say.map(s => `<span>${esc(s)}</span>`).join('')}`;
+        input.setAttribute('aria-valuetext', `${clock(T)}, ${say.join(', ')}`);
+      };
+      const go = e => { const b = input.getBoundingClientRect(); input.value = Math.round(Math.max(0, Math.min(1, (e.clientX - b.left) / b.width)) * 1000); show(); };
+      input.addEventListener('input', show);
+      input.addEventListener('pointerdown', go);
+      input.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || e.buttons) go(e); });
+      const now = Date.now();
+      const T0 = !n && now > from && now < to ? now : o ? o.at : (from + to) / 2;
+      input.value = Math.round((T0 - from) / (to - from) * 1000);
+      show();
+    };
+    return { html, wire };
+  };
+  const bars = l => l.map(o => `<span>${disc(o)}<em>${o.n ? new Date(o.from).toLocaleDateString(loc, { weekday: 'short' }).replace('.', '') : t('Heute', 'Now')}</em></span>`).join('');
 
   // Eine Nacht auswerten. Gibt es genug klare Stunden, zählen nur die, sonst die ganze dunkle Zeit
   const plan = async (which = 0) => {
@@ -170,14 +244,17 @@
     const p = data;
     if (week) {
       const x = nextNight(week);
-      dlg.querySelector('.pl-next').innerHTML = `<h3>${x.title}</h3><p>${x.text}${x.o ? `. ${t(`Bau gegen ${clock(x.o.build)} auf, dann kann das Teleskop auskühlen.`, `Set up around ${clock(x.o.build)} so the telescope can cool down.`)} ${sure(x.o)}${x.o.gust > 35 ? ` ${t(`Böen bis ${Math.round(x.o.gust)} km/h.`, `Gusts up to ${Math.round(x.o.gust)} km/h.`)}` : ''}` : ''}</p><div class="pl-week" role="group" aria-label="${t('Nacht wählen', 'Choose night')}">${week.map(o => `<button type="button" class="is-${o.level || 'none'}" data-night="${o.n}"><b>${dayName(o)}</b><span aria-hidden="true"><i style="--h:${Math.min(1, o.hours / 8).toFixed(2)}"></i></span><small>${!o.known ? t('offen', 'open') : o.hours >= 0.9 ? t(`${num(o.hours, 0)} Std.`, `${num(o.hours, 0)} h`) : t(`${o.cloud} % Wolken`, `${o.cloud}% cloud`)}</small></button>`).join('')}</div>`;
+      dlg.querySelector('.pl-next').innerHTML = `<h3>${x.title}</h3><p>${x.text}${x.o ? `. ${t(`Bau gegen ${clock(x.o.build)} auf, dann kann das Teleskop auskühlen.`, `Set up around ${clock(x.o.build)} so the telescope can cool down.`)} ${sure(x.o)}${x.o.gust > 35 ? ` ${t(`Böen bis ${Math.round(x.o.gust)} km/h.`, `Gusts up to ${Math.round(x.o.gust)} km/h.`)}` : ''}` : ''}</p><div class="pl-week" role="group" aria-label="${t('Nacht wählen', 'Choose night')}">${week.map(o => `<button type="button" class="is-${o.level || 'none'}" data-night="${o.n}"><b>${dayName(o)}</b>${disc(o)}<small>${!o.known ? t('offen', 'open') : o.hours >= 0.9 ? t(`${num(o.hours, 0)} Std. klar`, `${num(o.hours, 0)} h clear`) : t(`${o.cloud} % Wolken`, `${o.cloud}% cloud`)}</small></button>`).join('')}</div>`;
     }
     dlg.querySelectorAll('[data-night]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.night) === which)));
     dlg.querySelectorAll('[data-kind]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.kind === kind)));
     const out = dlg.querySelector('.pl-list');
     if (!p) { out.innerHTML = `<p class="pl-msg">${t('Rechne…', 'Calculating…')}</p>`; return; }
-    dlg.querySelector('.pl-head').innerHTML = `<p data-light="${p.good ? (which ? (p.hours >= 3 ? 'green' : 'yellow') : p.rep.light) : p.known ? 'red' : ''}"><i class="as-dot" aria-hidden="true"></i><b>${headline(p)}</b></p><p>${[t(`Mond ${Math.round(p.rep.moon.lit * 100)} %`, `Moon ${Math.round(p.rep.moon.lit * 100)}%`), p.gust > 35 && t(`Böen bis ${Math.round(p.gust)} km/h, Nachführung kann leiden`, `Gusts up to ${Math.round(p.gust)} km/h, guiding may suffer`), p.damp && t('Tau möglich, Heizband einschalten', 'Dew possible, switch on the heater')].filter(Boolean).join(' · ')}</p>`;
+    dlg.querySelector('.pl-head').innerHTML = `<p data-light="${p.good ? (which ? (p.hours >= 3 ? 'green' : 'yellow') : p.rep.light) : p.known ? 'red' : ''}"><i class="as-dot" aria-hidden="true"></i><b>${headline(p)}</b></p><p>${[t(`Mond ${Math.round(p.rep.moon.lit * 100)} %`, `Moon ${Math.round(p.rep.moon.lit * 100)}%`), p.gust > 35 && t(`Böen bis ${Math.round(p.gust)} km/h, Nachführung kann leiden`, `Gusts up to ${Math.round(p.gust)} km/h, guiding may suffer`), p.damp && t('Tau möglich, Heizband einschalten', 'Dew possible, switch on the heater')].filter(Boolean).join(' · ')}</p><div class="pl-night"></div>`;
     const l = p.list.filter(o => !kind || (kind === 'neb' ? o.type === 'em' || o.type === 'ref' : o.type === kind)).slice(0, 12);
+    const night = pano(p, which, Math.round(Math.max(300, dlg.querySelector('.pl-night').clientWidth)), l[0]);
+    dlg.querySelector('.pl-night').innerHTML = night.html;
+    night.wire(dlg.querySelector('.pl-night'));
     out.innerHTML = l.map((o, i) => `<article>${frame(o)}<div class="pl-main"><header><span class="pl-score" style="--p:${o.score}"><b>${o.score}</b></span><div><h3>${esc(o.name)}</h3><small>${esc([o.name === o.id ? '' : o.id, KINDS[o.type]].filter(Boolean).join(', '))}</small></div></header>
       <div class="pl-facts"><span><b>${clock(o.from)} ${t('bis', 'to')} ${clock(o.to)}</b></span><span>${t('höchstens', 'up to')} ${Math.round(o.top)}°</span>${o.filter.name ? `<span class="is-filter">${esc(o.filter.name)}</span>` : ''}</div>
       <p>${esc(why(o, p).join(' '))}</p>${i < 5 ? chartOf(o, p) : ''}<button type="button" data-go="${esc(o.id)}" data-at="${o.at}">${t('Im Himmel zeigen', 'Show in sky')}</button></div></article>`).join('') + `<p class="pl-src">${t('Vorschau: DSS2-Himmelsaufnahmen über CDS Straßburg, Norden oben. Der Rahmen ist dein Bildfeld.', 'Preview: DSS2 sky survey via CDS Strasbourg, north up. The frame is your field of view.')}</p>`;
@@ -265,5 +342,13 @@
     return { hinweis: 'Vom Dashboard berechnete Rangliste für heute Nacht am Standort. Bei Fragen nach Zielen genau diese nutzen.', nacht: headline(p), naechste_naechte: (await outlook()).map(o => ({ nacht: dayName(o, true), eignung: { good: 'gut', ok: 'mittel', bad: 'schlecht' }[o.level] || 'offen', ...(o.hours >= 1 ? { klar: `${clock(o.start)}-${clock(o.end)}`, aufbauen_ab: clock(o.build) } : {}), mond_prozent: o.moon, wolken_prozent: o.cloud, wetter: sure(o) })), mond_prozent: Math.round(p.rep.moon.lit * 100), ausruestung: { brennweite_mm: cfg.focal, bildfeld_grad: f?.map(v => Number(v.toFixed(2))), filter: (cfg.filters || []).map(x => x.name) },
       ziele: p.list.slice(0, 6).map(o => ({ name: o.name, id: o.id, punkte: o.score, zeit: `${clock(o.from)}-${clock(o.to)}`, hoehe: Math.round(o.top), filter: o.filter.name, grund: why(o, p).join(' ') })) };
   };
-  window.HomePlanPlan = { open, plan, outlook, summary };
+  // Text für die Nachricht aufs Handy (homey/astro-nachricht.js), leer wenn sich die Nacht nicht lohnt
+  const message = async () => {
+    const o = (await outlook())[0];
+    if (o.level !== 'good') return '';
+    const best = (await plan()).list[0];
+    return t(`Heute lohnt sich das Teleskop: klar von ${clock(o.start)} bis ${clock(o.end)}. Bau gegen ${clock(o.build)} auf.`, `Worth setting up tonight: clear from ${clock(o.start)} to ${clock(o.end)}. Set up around ${clock(o.build)}.`)
+      + (best ? ` ${t('Bestes Ziel', 'Best target')}: ${best.name}${best.filter.name ? t(` mit ${best.filter.name}`, ` with ${best.filter.name}`) : ''}.` : '') + (o.gust > 35 ? ` ${t(`Böen bis ${Math.round(o.gust)} km/h.`, `Gusts up to ${Math.round(o.gust)} km/h.`)}` : '');
+  };
+  window.HomePlanPlan = { open, plan, outlook, message, summary };
 })();

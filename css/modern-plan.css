@@ -11,7 +11,15 @@ html[data-ui="neu"] .na-plan .is-all { justify-content: center; padding: 6px 16p
 @media (max-width: 1000px) { .na-plan { grid-template-columns: 1fr; gap: 8px; } .na-plan > span { padding: 2px 0 0; } }
 
 html[data-ui="neu"] .na-plan .na-next { grid-column: 1 / -1; justify-content: space-between; min-height: 58px; padding: 8px 16px; } .na-next b { font-size: 16px; white-space: normal; } .na-next small { font-size: 13.5px; white-space: normal; }
-.na-plan .na-week { flex: none; display: flex; align-items: flex-end; gap: 5px; height: 34px; } .na-week i, .pl-week i { display: block; width: 9px; height: calc(5px + 29px * var(--h)); border-radius: 4px; background: color-mix(in srgb, var(--p-mut) 45%, transparent); } .na-week .is-good { background: #22c55e; } .na-week .is-ok { background: #eab308; }
+.na-plan .na-week { flex: none; display: flex; gap: 9px; } .na-plan .na-week > span { justify-items: center; gap: 4px; } .na-week em { font-size: 12px; font-style: normal; color: var(--p-mut); }
+html[data-ui="neu"] .n-astro .na-veil { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; }
+/* Countdown an guten Tagen */
+html[data-ui="neu"] .n-astro.is-go { border-color: rgb(52 211 153 / .6); box-shadow: 0 0 22px rgb(34 197 94 / .22); }
+.na-go { align-self: flex-end; flex: none; padding: 8px 14px; border-radius: 99px; background: rgb(16 92 62 / .92); color: #eafff4; font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; } .na-go[hidden] { display: none; }
+@media (max-width: 700px) { html[data-ui="neu"] .n-astro.is-go { flex-wrap: wrap; } .n-astro.is-go .na-txt { flex-basis: 100%; } .na-go { padding: 7px 12px; font-size: 13.5px; } }
+/* Kleiner Himmel je Nacht: Ring grün = lange klar, gelb = kurz klar */
+.pl-sky { display: block; box-sizing: border-box; width: 36px; aspect-ratio: 1; overflow: hidden; border-radius: 50%; background: linear-gradient(#0a1130, #1d2a5c); box-shadow: 0 0 0 1.5px rgb(148 178 255 / .3); } .pl-sky svg { display: block; width: 100%; height: 100%; }
+.pl-sky.is-good { box-shadow: 0 0 0 2.5px #22c55e; } .pl-sky.is-ok { box-shadow: 0 0 0 2.5px #eab308; } .pl-sky.is-none { opacity: .4; }
 
 dialog.pl { position: fixed !important; inset: 0; width: 100%; height: 100dvh; max-width: none; max-height: none; box-sizing: border-box; margin: 0; padding: 0 0 env(safe-area-inset-bottom); overflow: hidden auto; border: 0; background: linear-gradient(#101a3e, #0a0f22 340px); color: #f3f6ff; }
 .pl [hidden] { display: none !important; }
@@ -22,8 +30,14 @@ html[data-ui="neu"] .pl button { min-height: 44px; margin: 0; padding: 0 17px; b
 html[data-ui="neu"] .pl button[aria-pressed="true"] { border-color: #7fb0ff; background: #1f3b7a; } html[data-ui="neu"] .pl button.is-main { border-color: transparent; background: #2563eb; }
 html[data-ui="neu"] .pl :is(button, summary, input):focus-visible { outline: 2px solid #9cc0ff; outline-offset: 2px; }
 .pl-next { margin-bottom: 18px; padding: 18px; border: 1px solid rgb(148 178 255 / .18); border-radius: 20px; background: #121a36; } .pl .pl-next h3 { font-size: 21px; } .pl-next p { margin: 6px 0 16px; font-size: 15px; line-height: 1.45; color: #c9d4f0; }
-.pl-week { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; } html[data-ui="neu"] .pl .pl-week button { display: grid; justify-items: center; gap: 6px; padding: 10px 4px; border-radius: 14px; } .pl-week b { font-size: 14px; } .pl-week small { font-size: 12.5px; font-weight: 500; color: #c9d4f0; }
-.pl-week span { display: flex; align-items: flex-end; height: 34px; } .pl-week i { width: 26px; background: #5b678c; } .pl-week .is-good i { background: #22c55e; } .pl-week .is-ok i { background: #eab308; }
+.pl-week { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; } html[data-ui="neu"] .pl .pl-week button { display: grid; justify-items: center; align-content: start; gap: 6px; padding: 10px 4px; border-radius: 14px; } .pl-week b { font-size: 14px; } .pl-week small { font-size: 12.5px; font-weight: 500; color: #c9d4f0; }
+.pl-week .pl-sky { width: min(64px, 100%); margin: 2px 0; }
+.pl-pano { margin: 14px 0 20px; } .pl-pano > div { position: relative; overflow: hidden; border-radius: 18px; } .pl-pano svg { display: block; width: 100%; height: 200px; }
+.pl-pano path.is-moon { fill: none; stroke: #fff3cf; stroke-width: 1.4; stroke-dasharray: 2 7; stroke-linecap: round; opacity: .6; } .pl-pano path.is-aim { fill: none; stroke: #8fd0ff; stroke-width: 2.2; stroke-linecap: round; }
+.pl-pano text { fill: #cfe8ff; font-size: 13.5px; font-weight: 600; paint-order: stroke; stroke: rgb(8 12 32 / .6); stroke-width: 3px; } .pl-pano line { stroke: rgb(255 255 255 / .55); stroke-width: 1.2; } .pl-pano circle.pl-aim { fill: #fff; stroke: #4aa8ff; stroke-width: 3; }
+.pl-pano input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; } .pl-pano div:has(input:focus-visible) { outline: 2px solid #9cc0ff; outline-offset: 2px; }
+.pl-pano figcaption { display: flex; justify-content: space-between; margin-top: 6px; font-size: 12.5px; color: #a9b6d8; font-variant-numeric: tabular-nums; }
+.pl .pl-read { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; margin: 10px 0 0; font-size: 15px; font-variant-numeric: tabular-nums; } .pl .pl-read b { min-width: 58px; font-size: 20px; }
 .pl-pick { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; } .pl-pick > div, .pl-sight > div { display: flex; flex-wrap: wrap; gap: 8px; }
 .pl-view { margin-top: 12px; border: 1px solid rgb(148 178 255 / .18); border-radius: 16px; background: rgb(18 26 54 / .7); }
 .pl-view summary { display: flex; align-items: center; justify-content: space-between; min-height: 46px; padding: 0 16px; font-size: 14.5px; font-weight: 600; cursor: pointer; list-style: none; } .pl-view summary::-webkit-details-marker { display: none; }
@@ -46,4 +60,4 @@ html[data-ui="neu"] .pl button.pl-pic { position: relative; display: block; alig
 .pl-curve { display: block; width: 100%; height: 80px; border-radius: 10px; background: #0b1024; } .pl-curve rect { fill: rgb(74 222 128 / .15); } .pl-curve path { fill: none; stroke: #7fb0ff; stroke-width: 2; vector-effect: non-scaling-stroke; } .pl-curve .is-moon { stroke: #e8d9a0; stroke-width: 1.3; stroke-dasharray: 4 4; } .pl-curve line { stroke: rgb(255 255 255 / .22); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .pl-scale { display: flex; justify-content: space-between; margin: 4px 0 12px; font-size: 12px; color: #a9b6d8; font-variant-numeric: tabular-nums; }
 .pl-msg { color: #c3cdea; }
-@media (max-width: 700px) { .pl-week { grid-template-columns: repeat(4, minmax(0, 1fr)); } .pl > header { padding-inline: 16px; } .pl h2 { font-size: 19px; } .pl-body { padding: 14px 14px 32px; } .pl article { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 14px; } .pl-pick > div { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -14px; padding: 2px 14px; } html[data-ui="neu"] .pl-pick button { flex: none; padding: 0 14px; } }
+@media (max-width: 700px) { html[data-ui="neu"] .na-plan .na-next { flex-wrap: wrap; padding: 12px 14px; } .na-plan .na-next > span:first-child { flex: 1 0 100%; } .na-plan .na-week { width: 100%; justify-content: space-between; gap: 4px; } .na-week .pl-sky { width: 32px; } .pl-week { grid-template-columns: repeat(4, minmax(0, 1fr)); } .pl > header { padding-inline: 16px; } .pl h2 { font-size: 19px; } .pl-body { padding: 14px 14px 32px; } .pl article { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 14px; } .pl-pick > div { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -14px; padding: 2px 14px; } html[data-ui="neu"] .pl-pick button { flex: none; padding: 0 14px; } }

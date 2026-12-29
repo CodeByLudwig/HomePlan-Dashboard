@@ -1,5 +1,16 @@
 # Änderungen
 
+## 2.8.0 – 29.12.2026
+
+### Neu
+- Die ganze Nacht in einem Bild: Dämmerung, Wolken, Mond und das beste Ziel auf ihrer echten Bahn. Mit dem Finger oder der Maus über das Bild fahren zeigt Wolken, Höhe und Mond zu jeder Uhrzeit.
+- Countdown an guten Tagen: Die Himmel-Kachel zeigt, wann es ans Aufbauen geht und wie lange es noch klar bleibt.
+- Nachricht aufs Handy, wenn sich die Nacht lohnt: `homey/astro-nachricht.js` für HomeyScript.
+- Die nächsten acht Nächte als kleine Himmel mit echter Mondphase und Wolken.
+
+### Geändert
+- In der Himmel-Kachel ziehen Wolken statt Balken. Sie und die Vorhersage nutzen jetzt dieselbe Grenze für „klar“.
+
 ## 2.7.0 – 29.12.2026
 
 ### Neu

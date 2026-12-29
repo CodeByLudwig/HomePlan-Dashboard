@@ -194,17 +194,12 @@ html[data-ui="neu"] .n-astro { position: relative; isolation: isolate; display: 
 .na-txt small:empty { display: none; }
 .na-txt .na-kick { display: flex; align-items: center; gap: 8px; margin-bottom: 2px; font-weight: 600; }
 .na-kick i { flex: none; width: 10px; height: 10px; }
-.na-bars { flex: none; display: flex; align-items: flex-end; gap: 7px; font-size: 12px; color: #c3cdea; font-variant-numeric: tabular-nums; }
-.na-bars em { font-style: normal; }
-.na-bars > span { display: flex; align-items: flex-end; gap: 2px; height: 42px; }
-.na-bars i { width: 4px; border-radius: 2px; background: rgb(160 180 230 / .5); }
-.na-bars .is-clear { background: #4ade80; }
 .na-prog { position: absolute; inset: auto 0 0; height: 4px; background: rgb(255 255 255 / .16); }
 .na-prog[hidden] { display: none; }
 .na-prog i { display: block; height: 100%; background: #ffd34d; transition: width .6s; }
 html[data-ui="neu"] .n-astro:focus-visible { outline: 2px solid #9cc0ff; outline-offset: 2px; }
 @media (hover: hover) { html[data-ui="neu"] .n-astro:hover { border-color: rgb(160 190 255 / .65); } .n-astro:hover .na-pic { transform: scale(1.035); } }
-@media (max-width: 900px) { html[data-ui="neu"] .n-astro { min-height: 138px; padding: 14px 15px; gap: 10px; } .na-txt b { font-size: 16.5px; } .na-bars em { display: none; } .na-bars i { width: 3px; } .na-bars > span { height: 34px; } }
+@media (max-width: 900px) { html[data-ui="neu"] .n-astro { min-height: 138px; padding: 14px 15px; gap: 10px; } .na-txt b { font-size: 16.5px; } }
 @media (prefers-reduced-motion: reduce) { .na-pic { animation: none; transition: none; } }
 
 /* ── Stimmungen anprobieren (js/modern-preview.js) ── */

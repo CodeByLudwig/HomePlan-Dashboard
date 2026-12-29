@@ -173,7 +173,7 @@
   const report = (now = Date.now()) => {
     const n = night(now);
     const all = [];
-    for (let T = n.from; T <= n.to; T += STEP) { const m = moon(T); all.push({ T, sun: sky.sun(T).alt / RAD, moon: m.alt > 0 ? m.lit : 0, cloud: sky.at(T)?.cloud ?? null }); }
+    for (let T = n.from; T <= n.to; T += STEP) { const m = moon(T); all.push({ T, sun: sky.sun(T).alt / RAD, moon: m.alt > 0 ? m.lit : 0, cloud: sky.at(T)?.cloud ?? null, wet: (sky.at(T)?.rain || 0) >= 0.1 }); }
     const deep = [-18, -12, -8].find(d => all.filter(s => s.sun < d).length >= 6) ?? -6;
     const dark = all.filter(s => s.sun < deep && s.T >= now - STEP);
     const known = dark.filter(s => s.cloud !== null);
@@ -181,7 +181,8 @@
     let best = [];
     let run = [];
     known.forEach((s, i) => {
-      if (s.cloud <= 30 && (!run.length || s.T - run.at(-1).T <= STEP)) run.push(s); else run = s.cloud <= 30 ? [s] : [];
+      const open = s.cloud <= 40 && !s.wet; // gleiche Grenze wie in js/modern-plan.js
+      if (open && (!run.length || s.T - run.at(-1).T <= STEP)) run.push(s); else run = open ? [s] : [];
       if (run.length > best.length) best = [...run];
       if (i === known.length - 1 && run.length > best.length) best = [...run];
     });
@@ -877,6 +878,22 @@
     box2.hidden = ![...row.children].some(x => !x.hidden);
   };
   // Kleiner Himmel mit dem Mond, wie er heute aussieht
+  // Wolken als Bild, auch für js/modern-plan.js. course: Bedeckung (0 bis 1) an der Stelle x, weich über die Zeit
+  const rand = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  // Wolkenbank: runde Buckel entlang der Höhe top(x), darunter gefüllt
+  const bank = (top, w, h, size, rnd, fill, opacity) => {
+    let x = -size * rnd();
+    let d = `M${x.toFixed(1)} ${h + 4}V${top(x).toFixed(1)}`;
+    while (x < w + size) { const s = size * (0.65 + rnd() * 0.7); x += s; d += `A${(s * 0.56).toFixed(1)} ${(s * 0.5).toFixed(1)} 0 0 1 ${x.toFixed(1)} ${top(x).toFixed(1)}`; }
+    return `<path d="${d}V${h + 4}Z" fill="${fill}" opacity="${opacity}"/>`;
+  };
+  const course = (pts, from, to, w) => x => {
+    const T = from + max(0, min(1, x / w)) * (to - from);
+    let q = 0;
+    let k = 0;
+    pts.forEach(s => { const g = Math.exp(-(((s.T - T) / 1500000) ** 2)); q += s.c * g; k += g; });
+    return (k > 1e-6 ? q / k : pts.reduce((m, s) => (Math.abs(s.T - T) < Math.abs(m.T - T) ? s : m)).c) / 100;
+  };
   const skyline = m => {
     let seed = 7;
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -887,14 +904,39 @@
     const lune = `<g transform="translate(540 46) rotate(-18)${more ? '' : ' scale(-1 1)'}"><circle r="${R}" fill="#26335f"/><path d="M0 ${-R}A${R} ${R} 0 0 1 0 ${R}A${(R * Math.abs(1 - 2 * k)).toFixed(1)} ${R} 0 0 ${k < 0.5 ? 0 : 1} 0 ${-R}" fill="#fff3cf"/></g>`;
     return `<svg class="na-sky" viewBox="0 0 600 170" preserveAspectRatio="xMaxYMin slice" aria-hidden="true"><g fill="#fff">${dots}</g>${lune}</svg>`;
   };
+  // Countdown an guten Tagen: aufbauen, warten, wie lange noch klar. Aufbauen eine Stunde vorher, damit das Teleskop auskühlt
+  let go = null;
+  const span = ms => { const m = Math.max(1, Math.round(ms / 60000)); const h = Math.floor(m / 60); return h ? t(`${h} Std.${m % 60 ? ` ${m % 60} Min.` : ''}`, `${h} h${m % 60 ? ` ${m % 60} min` : ''}`) : t(`${m} Min.`, `${m} min`); };
+  const countdown = (g, now) => {
+    if (!g || now >= g.clear[1]) return '';
+    if (now >= g.clear[0]) return t(`Noch ${span(g.clear[1] - now)} klar`, `Clear for ${span(g.clear[1] - now)}`);
+    const build = max(g.clear[0] - 3600000, g.from - 1800000);
+    if (now >= build) return t(`Jetzt aufbauen, klar in ${span(g.clear[0] - now)}`, `Set up now, clear in ${span(g.clear[0] - now)}`);
+    return build - now < 12 * 3600000 ? t(`In ${span(build - now)} aufbauen`, `Set up in ${span(build - now)}`) : '';
+  };
+  const tick = () => {
+    const el = card.querySelector('.na-go');
+    if (!el) return;
+    const text = countdown(go, Date.now());
+    if (el.textContent !== text) el.textContent = text;
+    el.hidden = !text;
+    card.classList.toggle('is-go', Boolean(text));
+  };
   const paintCard = r => {
     const w = words(r);
     card.dataset.light = r.light;
-    // Balken: je höher und heller, desto klarer ist es zu dieser Zeit
+    // Wolken über die Nacht, links Abend, rechts Morgen: wo sie hoch stehen, ist zu
     const l = r.all.filter(s => s.cloud !== null);
-    const step = Math.max(1, Math.ceil(l.length / 28));
-    const bars = l.filter((_, i) => i % step === 0).map(s => `<i style="height:${Math.round(14 + (100 - s.cloud) * 0.86)}%"${s.cloud <= 30 ? ' class="is-clear"' : ''}></i>`).join('');
-    card.innerHTML = `${skyline(r.moon)}<span class="na-txt"><small class="na-kick"><i class="as-dot" aria-hidden="true"></i>${t('Himmel', 'Sky')}</small><b>${w.head}</b><small>${w.text}</small></span>${bars ? `<span class="na-bars" aria-hidden="true"><em>${hour(l[0].T)}</em><span>${bars}</span><em>${hour(l.at(-1).T)}</em></span>` : ''}`;
+    let veil = '';
+    if (l.length > 5) {
+      const at = course(l.map(q => ({ T: q.T, c: q.cloud })), l[0].T, l.at(-1).T, 600);
+      const y = x => 178 - at(x) * 138;
+      const rnd = rand(41);
+      veil = `<svg class="na-veil" viewBox="0 0 600 170" preserveAspectRatio="none" aria-hidden="true">${bank(x => y(x) - 8, 600, 170, 62, rnd, '#4a5683', 0.4)}${bank(x => y(x) + 14, 600, 170, 50, rnd, '#3b4672', 0.52)}</svg>`;
+    }
+    card.innerHTML = `${skyline(r.moon)}${veil}<span class="na-txt"><small class="na-kick"><i class="as-dot" aria-hidden="true"></i>${t('Himmel', 'Sky')}</small><b>${w.head}</b><small>${w.text}</small></span><span class="na-go" hidden></span>`;
+    go = r.light === 'green' && r.clear ? { from: r.from, clear: r.clear } : null;
+    tick();
     card.hidden = !cfg.card || !known() || r.light === 'none';
     slot(card);
   };
@@ -904,6 +946,7 @@
   };
   setTimeout(refresh, 4000);
   setInterval(refresh, 900000);
+  setInterval(() => { if (!document.hidden) tick(); }, 20000);
   document.addEventListener('visibilitychange', refresh);
 
   // ── Einstellungen → Allgemein ───────────────────────────────────────────
@@ -924,7 +967,8 @@
   }
 
   window.HomePlanStars = {
-    rank, hoursAt,
+    rank, hoursAt, countdown,
+    clouds: { rand, bank, course },
     get sight() { return sight; },
     set sight(v) { sight = { min: max(5, min(60, Number(v?.min) || 25)), zu: Array.isArray(v?.zu) ? v.zu.map(Number) : [] }; refresh(); },
     get on() { return view.on; },
