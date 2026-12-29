@@ -14,6 +14,12 @@
     sum.append(row);
     now.remove();
   }
+  // Schnellaktionen stehen als Leiste in derselben Karte, eine eigene Karte braucht es dafür nicht
+  const quick = grid.querySelector(':scope > .card.k-tiles');
+  if (quick && sum && quick.style.display !== 'none') {
+    const row = quick.querySelector('.tiles');
+    if (row) { row.classList.add('nh-do'); sum.querySelector('.s2-grid').after(row); sum.classList.add('nh-one'); quick.remove(); }
+  }
   const KEY = 'hp-home-zu';
   let shut;
   try { shut = new Set(JSON.parse(localStorage.getItem(KEY)) || []); } catch { shut = new Set(); }
@@ -55,4 +61,61 @@
     const twice = (c.dataset.count && known.includes(c.dataset.count)) || (live && !live.startsWith('__calc') && (known.some(k => k.startsWith(`${live}|`)) || players.includes(live)));
     c.classList.toggle('nh-twice', Boolean(twice));
   });
+
+  // Der Kopf ist auf allen Seiten gleich hoch. Die Chips von früher stehen deshalb in der ersten Karte der Startseite
+  const hero = document.querySelector('.hero');
+  if (!hero || !sum?.classList.contains('nh-one')) return;
+  const stats = sum.querySelector('.s2-grid');
+  const doing = sum.querySelector('.active-grid');
+  hero.querySelectorAll('.chip2:not(.nh-twice)').forEach(c => {
+    const value = c.querySelector('[data-live]');
+    if (!value || c.id) return;
+    if (c.dataset.showIf) { // nur zeitweise da, zum Beispiel der Saugroboter
+      if (!doing) return;
+      const item = document.createElement('div');
+      item.className = 'active-item';
+      item.dataset.showIf = c.dataset.showIf;
+      item.style.display = 'none';
+      const name = document.createElement('span');
+      name.className = 'ai-name';
+      name.append(value.cloneNode(true));
+      item.append(name);
+      doing.prepend(item);
+      return;
+    }
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 's2';
+    b.dataset.goto = c.dataset.goto || '';
+    b.innerHTML = '<span class="s2-ico"></span><span class="s2-txt"><span class="s2-t"></span><span class="s2-c"></span></span>';
+    const svg = c.querySelector('svg');
+    if (svg) b.firstChild.append(svg.cloneNode(true));
+    const label = c.querySelector('.c2-l')?.firstChild?.textContent.trim();
+    b.querySelector('.s2-t').textContent = value.dataset.fmt === 'watt' ? (en ? 'Power' : 'Strom') : label || c.dataset.goto || '';
+    const v = value.cloneNode(true);
+    b.querySelector('.s2-c').append(v);
+    stats.append(b);
+  });
+  stats.style.setProperty('--n', stats.children.length);
+  // Zweite Zeile im Kopf: Zustand vom Homey und der Hinweis des Tages. Rechts oben stehen Wetter und „Check / Nacht“
+  const foot = document.createElement('div');
+  foot.className = 'nh-foot';
+  const state = hero.querySelector('.home-row [data-status]');
+  if (state) foot.append(state);
+  const side = document.createElement('div');
+  side.className = 'nh-side';
+  hero.querySelector('.hero-top').append(side);
+  hero.querySelector('.hero-top').after(foot);
+  hero.classList.add('nh-flat');
+  // Diese drei legen andere Skripte erst später an
+  const fetchLate = () => {
+    const wx = hero.querySelector('.mz-hero-wx');
+    const check = document.getElementById('mz-open-precheck');
+    const brief = document.getElementById('mz-briefing-bar');
+    if (wx && wx.parentElement !== side) side.prepend(wx);
+    if (check && check.parentElement !== side) { side.append(check); check.title = check.textContent.trim(); check.setAttribute('aria-label', check.title); }
+    if (brief && brief.parentElement !== foot) foot.append(brief);
+  };
+  fetchLate();
+  new MutationObserver(fetchLate).observe(hero, { childList: true, subtree: true });
 })();

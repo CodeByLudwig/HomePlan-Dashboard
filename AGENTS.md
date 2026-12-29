@@ -110,6 +110,8 @@ Sicherheit: `js/modern-guard.js` ersetzt die Karten auf der Seite „Sicherheit�
 
 Energie und Medien: `js/modern-pages.js` zeichnet die Köpfe von „Räume“, „Energie“ und „Medien“ (bei „Räume“ schaltet ein Tipp auf den Raum dessen Licht), die Homey-Karte und den Grundriss beim Saugroboter. Das Haus kommt aus `HomePlanGuard.draw(look)` in `js/modern-guard.js`, muss also danach geladen werden. Alte Karten bleiben auch hier versteckt im DOM.
 
+Kopf: auf allen Seiten gleich hoch (`.nh-flat`). `js/modern-home.js` schiebt die Chips aus dem Kopf und die Schnellaktionen in die erste Karte der Startseite. Im Kopf stehen rechts Wetter und „Check / Nacht“ (`.nh-side`), darunter Homey-Status und Tageshinweis (`.nh-foot`). Neue Chips in der Einrichtung landen dort automatisch.
+
 Dialoge brauchen `position: fixed !important`, sonst setzt eine alte Regel `absolute` und das Fenster rutscht beim Scrollen weg.
 
 Vorschau für Stimmungen: `js/modern-preview.js`. Friert wie die Zeitreise alle schaltenden Funktionen ein. Für neue Aktionskarten in Flows `flowPlan()` erweitern. Niemals `setDeviceColor()` in der Vorschau nutzen, das schaltet echt. Flows mit Anwesenheit oder Alarm laufen absichtlich ohne Vorschau.

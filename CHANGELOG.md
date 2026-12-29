@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.11.1 – 29.12.2026
+
+### Geändert
+- Der Kopf ist auf allen Seiten gleich hoch. Er zeigt Titel, Suche, Wetter und „Check / Nacht“, darunter mittig den Homey-Status und den Hinweis des Tages.
+- Startseite: „Zuhause im Blick“ und die Schnellaktionen sind eine gemeinsame Karte, Strom und Rollläden stehen mit in der Leiste.
+- Die Schnellinfos im Kopf der einzelnen Seiten entfallen.
+
 ## 2.11.0 – 29.12.2026
 
 ### Neu
