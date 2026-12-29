@@ -21,12 +21,25 @@
   addEventListener('message', e => { if (box && e.source === box.contentWindow && e.data && waiting.has(e.data.hpCheck)) waiting.get(e.data.hpCheck)(typeof e.data.v === 'boolean' ? e.data.v : null); });
   const frame = () => (box ||= Object.assign(document.createElement('iframe'), { hidden: true, srcdoc: FRAME }));
   let ready = null;
+  // Ein Rahmen, der in der Seite bleibt, zwingt den Browser, alle Animationen selbst zu rechnen. Deshalb nach Gebrauch weg damit.
+  let away = 0;
+  let open = 0; // laufende Prüfungen
+  const tidy = () => {
+    clearTimeout(away);
+    away = setTimeout(() => {
+      if (open) { tidy(); return; }
+      box?.remove();
+      box = null;
+      ready = null;
+    }, 5000);
+  };
   const runCheck = (code, T) => {
     if (/\b(Homey|fetch|require|import|await|tag|setCapabilityValue|XMLHttpRequest|WebSocket)\b/.test(code)) return Promise.resolve(null);
     const key = `${new Date(T).toDateString()}|${new Date(T).getHours()}|${code}`;
     if (!known.has(key)) {
       if (known.size > 60) known.clear();
       ready ||= new Promise(go => { const f = frame(); f.setAttribute('sandbox', 'allow-scripts'); f.onload = go; document.body.append(f); });
+      open++;
       const job = ready.then(() => new Promise(done => {
         const id = ++nextId;
         const late = setTimeout(() => finish(null), 8000);
@@ -36,7 +49,7 @@
       }));
       known.set(key, job);
       // Keine Antwort (z. B. Gerät ausgelastet) nicht merken, sondern beim nächsten Mal neu fragen
-      job.then(v => { if (v === null) known.delete(key); });
+      job.then(v => { open--; tidy(); if (v === null) known.delete(key); });
     }
     return known.get(key);
   };

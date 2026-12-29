@@ -94,16 +94,30 @@
   box.srcdoc = `<script>onmessage=e=>{const s=document.createElement('script'),n='r'+e.data.id,done=d=>{parent.postMessage({id:e.data.id,data:d},'*');delete window[n];s.remove()};window[n]=d=>done(d&&d.data||null);s.onerror=()=>done(null);s.src='https://api.deezer.com/'+e.data.path+'&output=jsonp&callback='+n;document.head.append(s)};parent.postMessage({ready:true},'*')<\/script>`;
   const asked = new Map();
   let askId = 0;
-  const boxReady = new Promise(done => {
-    window.addEventListener('message', e => {
-      if (e.source !== box.contentWindow) return;
-      if (e.data?.ready) return done();
-      asked.get(e.data?.id)?.(e.data.data);
-      asked.delete(e.data?.id);
-    });
+  let boxReady = null;
+  let isReady = null;
+  let away = 0;
+  window.addEventListener('message', e => {
+    if (!box.contentWindow || e.source !== box.contentWindow) return;
+    if (e.data?.ready) { isReady?.(); isReady = null; return; }
+    asked.get(e.data?.id)?.(e.data.data);
+    asked.delete(e.data?.id);
   });
+  // Bleibt der Rahmen in der Seite, muss der Browser alle Animationen selbst rechnen. Deshalb nach Gebrauch weg damit.
+  const tidy = () => {
+    clearTimeout(away);
+    away = setTimeout(() => {
+      if (asked.size || isReady) { tidy(); return; }
+      box.remove();
+      boxReady = null;
+    }, 20000);
+  };
   const ask = async path => {
-    if (!box.isConnected) document.body.append(box);
+    tidy();
+    if (!boxReady) {
+      boxReady = new Promise(done => { isReady = done; });
+      document.body.append(box);
+    }
     await boxReady;
     // Hängt die Antwort, nach 2,5 s ein zweites Mal fragen; die erste gültige Antwort zählt
     return new Promise((done, fail) => {

@@ -492,12 +492,13 @@ function updateLabels(force = false) {
 }
 
 function animate() {
-  requestAnimationFrame(animate);
+  if (window.HomePlanFast?.again) window.HomePlanFast.again(animate); // schläft, wenn nichts ansteht (js/modern-fast.js)
+  else requestAnimationFrame(animate);
   // Sperrbildschirm liegt darüber: nur weiterzeichnen, wenn er das Modellhaus zeigt (js/modern-model.js)
   if (document.body.classList.contains('n-locked') && !window.HomePlanModel?.due?.(performance.now())) return;
   if (document.hidden) return; // Wenn Tab im Hintergrund ist: Render-Schleife pausieren (0% GPU/CPU!)
   const now = performance.now();
-  if (window.HomePlanFast && !window.HomePlanFast.due(now)) return; // nichts hat sich geändert (js/modern-fast.js)
+  if (window.HomePlanFast && !window.HomePlanFast.due(now)) { window.HomePlanSky?.drizzle?.(now); return; } // nichts hat sich geändert (js/modern-fast.js)
   const dt = Math.min(0.1, (now - lastFrameTime) / 1000);
   lastFrameTime = now;
 
@@ -546,6 +547,7 @@ function animate() {
   }
   renderer.render(scene, camera);
   window.HomePlanStars?.draw();
+  window.HomePlanSky?.drizzle?.(now, true);
   if (!model) updateLabels();
 }
 

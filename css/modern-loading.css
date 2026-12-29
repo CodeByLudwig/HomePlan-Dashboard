@@ -78,6 +78,7 @@ html[data-ui="neu"] .mz-3d-loader { z-index: 60; gap: 18px; background: radial-g
 @keyframes nh-licht { 0%, 38% { opacity: 0; } 46%, 100% { opacity: 1; } }
 @keyframes nh-licht2 { 0%, 43% { opacity: 0; } 51%, 100% { opacity: 1; } }
 html[data-ui="neu"] .mz-3d-loader.done { visibility: hidden; transition: opacity .35s ease, visibility 0s .35s; }
+html[data-ui="neu"] .mz-3d-loader.done .n-haus, html[data-ui="neu"] .mz-3d-loader.done .n-haus * { animation: none; }
 
 @media (max-width: 1000px) { .na-plan.is-wait > span.sk { margin-top: 2px; } }
 @media (max-width: 700px) { .na-plan .na-week .sk { width: 32px; height: 32px; } }

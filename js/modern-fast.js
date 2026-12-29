@@ -209,10 +209,39 @@
 
   // ── Wann ein neues Bild nötig ist ───────────────────────────────────────
   let awake = 0;
+  // Nicht zu sehen (andere Ansicht offen): gar nicht zeichnen. Beim Zurückkommen stehen die Rollläden gleich richtig.
+  let shown = true;
+  let eye = null; // startet beim ersten Bild, vorher gibt es die Zeichenfläche noch nicht
+  const watch = () => { eye = new IntersectionObserver(list => {
+    const now = list[list.length - 1].isIntersecting;
+    if (now && !shown) {
+      (window.windowShutters || []).forEach(w => { if (w.movingState === 'idle') w.setPosition(w.targetPosition, true); });
+      fast.wake();
+    }
+    shown = now;
+  }); eye.observe(container); };
   let last = 0;
   let cam = '';
   let slow = { n: 0, sum: 0 };
-  fast.wake = (ms = 1200) => { awake = Math.max(awake, performance.now() + ms); };
+  // Die Bildschleife schläft bis zum nächsten nötigen Bild, statt bei jedem Bildschirmtakt nachzusehen. wake() weckt sie sofort.
+  let loop = null;
+  let nap = 0;
+  let alert = true; // beim letzten Mal war volle Bildrate nötig
+  let need = 250;
+  fast.again = f => {
+    const now = performance.now();
+    const model = window.HomePlanModel?.on;
+    let wait = 0;
+    if (!model && (!shown || document.body.classList.contains('n-locked'))) wait = 250;
+    else if (!model && fast.on && !warming && !busy3d && !alert && now >= awake) wait = Math.min(100, Math.min(last + need, window.HomePlanSky?.nextDrop?.() ?? Infinity) - now - 6);
+    loop = f;
+    if (wait < 12) { requestAnimationFrame(f); return; }
+    nap = setTimeout(() => { nap = 0; requestAnimationFrame(f); }, wait);
+  };
+  fast.wake = (ms = 1200) => {
+    awake = Math.max(awake, performance.now() + ms);
+    if (nap) { clearTimeout(nap); nap = 0; requestAnimationFrame(loop); }
+  };
   ['pointerdown', 'pointermove', 'wheel', 'touchmove', 'keydown', 'click'].forEach(n => document.addEventListener(n, () => fast.wake(), { capture: true, passive: true }));
   addEventListener('resize', () => fast.wake());
   document.addEventListener('visibilitychange', () => fast.wake());
@@ -220,7 +249,8 @@
   const RATIO = [1.5, 1, 0.8];
   let step = 0;
   fast.due = now => {
-    if (busy3d || warming) return false;
+    if (!eye) watch();
+    if (busy3d || warming || (!shown && !window.HomePlanModel?.on)) return false;
     balance(); // vor jedem Bild, sonst baut die Grafikkarte beim Einschalten alles neu
     if (!fast.on || window.HomePlanModel?.on) return true;
     const c = camera.position;
@@ -229,10 +259,14 @@
     const view = `${c.x.toFixed(3)},${c.y.toFixed(3)},${c.z.toFixed(3)},${t.x.toFixed(3)},${t.y.toFixed(3)},${t.z.toFixed(3)},${camera.fov},${camera.zoom},${cv.width},${cv.height}`;
     if (view !== cam) { cam = view; awake = Math.max(awake, now + 400); }
     const full = now < awake || (typeof fpvMode !== 'undefined' && fpvMode) || editing() || moving() || vacuum() || window.HomePlanTime?.active() || window.HomePlanPaint?.active();
-    const half = window.HomePlanStars?.on || window.HomePlanSky?.falling?.() || window.HomePlanGlow?.items().length || (typeof roborockScanRing !== 'undefined' && roborockScanRing.visible) || (typeof secAlarmPulseTimer !== 'undefined' && secAlarmPulseTimer);
+    // Regen und Schnee fallen auf einer eigenen Ebene (js/modern-sky.js), dafür muss das Haus nicht neu gezeichnet werden
+    const half = window.HomePlanStars?.on || window.HomePlanSky?.falling?.() || (typeof roborockScanRing !== 'undefined' && roborockScanRing.visible) || (typeof secAlarmPulseTimer !== 'undefined' && secAlarmPulseTimer);
+    const soft = window.HomePlanGlow?.items().length; // Das Licht der Musik wandert langsam, 15 Bilder je Sekunde reichen
     const gap = now - last;
-    // Bewegung bis 60 Bilder, Regen und Musiklicht 30, sonst viermal je Sekunde für alles, was sich leise ändert
-    if (gap < (full ? 14 : half ? 31 : 250)) return false;
+    // Bewegung bis 60 Bilder, Sternansicht und Saugroboter 30, sonst viermal je Sekunde für alles, was sich leise ändert
+    alert = Boolean(full);
+    need = full ? 14 : half ? 31 : soft ? 62 : 250;
+    if (gap < need) return false;
     if (full && gap < 1000) {
       slow.n++;
       slow.sum += gap;
@@ -375,5 +409,6 @@
     }
   }
   fast.split = () => { split(); buildAt = 0; };
+  fast.shown = () => shown && !warming && !busy3d;
   fast.info = () => ({ schattenstufe: level, arbeitet: goal, teile: merged.length, ersetzt: nodes.filter(x => x.mesh).length, stufe: step });
 })();

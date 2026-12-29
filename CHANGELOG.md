@@ -1,5 +1,12 @@
 # Änderungen
 
+## 2.9.3 – 29.12.2026
+
+### Geändert
+- Das 3D-Haus pausiert, sobald eine andere Ansicht offen ist, und schläft im Leerlauf bis zur nächsten Berührung oder Änderung.
+- Regen und Schnee fallen im 3D-Haus auf einer eigenen Ebene, dafür wird nicht mehr ständig das ganze Haus neu gezeichnet.
+- Die Startseite braucht im Leerlauf weniger Leistung: Unsichtbare Hilfsrahmen verschwinden nach Gebrauch.
+
 ## 2.9.2 – 29.12.2026
 
 ### Behoben

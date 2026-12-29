@@ -46,6 +46,15 @@
   transition: background 0.35s ease;
 }
 
+#canvas-container canvas.n-fall[hidden] {
+  display: none !important; /* three.js setzt display direkt am Element */
+}
+
+#canvas-container canvas.n-fall {
+  z-index: 2;
+  pointer-events: none;
+}
+
 #canvas-container canvas {
   position: absolute;
   top: 0;

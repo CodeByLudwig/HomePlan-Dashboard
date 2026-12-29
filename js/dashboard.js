@@ -2268,7 +2268,7 @@
     window.HomePlanFast?.hold(true);
     try {
       sync3dBridgeConfig();
-      const v = 'c7065c79fd';
+      const v = 'd51ad4390b';
       await loadScriptSeq('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');
       await loadScriptSeq('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js');
       if (typeof window.t !== 'function') await loadScriptSeq(`js/i18n.js?v=${v}`);

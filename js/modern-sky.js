@@ -273,14 +273,84 @@
     paintRays(dir, heat ? 0 : Math.min(1, day * 1.6) * (kind === 'clear' || kind === 'off' ? dim : dim * 0.35), warm);
   };
 
+  // ── Eigene Ebene für Regen und Schnee ──
+  // Sonst müsste für jeden Tropfen das ganze Haus neu gezeichnet werden. Hier sind es nur die Tropfen, dazu unsichtbar die Wände und
+  // Rollläden, damit nichts durch das Haus hindurch fällt. Im Rundgang, in der Sternansicht und im Modellhaus fällt es weiter im Haus-Bild.
+  let veil = null; // false = geht auf diesem Gerät nicht
+  const wet = () => kind === 'rain' || kind === 'snow';
+  const apart = () => Boolean(veil !== false && window.HomePlanFast?.on && fall && wet() && !(typeof fpvMode !== 'undefined' && fpvMode) && !window.HomePlanStars?.on && !window.HomePlanModel?.on);
+  const makeVeil = () => {
+    try {
+      const r = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+      r.toneMapping = renderer.toneMapping;
+      r.toneMappingExposure = renderer.toneMappingExposure;
+      r.domElement.className = 'n-fall';
+      r.domElement.setAttribute('aria-hidden', 'true');
+      // Nimmt der Browser den Zeichenbereich weg, fällt der Regen wieder im Haus-Bild
+      r.domElement.addEventListener('webglcontextlost', () => { r.domElement.remove(); veil = false; });
+      renderer.domElement.after(r.domElement);
+      const s = new THREE.Scene();
+      const rain = new THREE.LineSegments(fall.rain.geometry, fall.rain.material.clone());
+      const snow = new THREE.Points(fall.snow.geometry, fall.snow.material.clone());
+      const solid = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide });
+      const walls = new THREE.Group();
+      walls.renderOrder = -1;
+      s.add(walls, rain, snow);
+      [rain, snow].forEach(m => { m.frustumCulled = false; });
+      veil = { r, s, rain, snow, solid, walls, sig: '', last: 0 };
+    } catch (e) {
+      console.warn('Eigene Ebene für Regen geht nicht', e);
+      veil = false;
+    }
+  };
+  const fitVeil = () => {
+    const size = renderer.getSize(new THREE.Vector2());
+    const own = veil.r.getSize(new THREE.Vector2());
+    if (veil.r.getPixelRatio() !== renderer.getPixelRatio()) veil.r.setPixelRatio(renderer.getPixelRatio());
+    if (!own.equals(size)) veil.r.setSize(size.x, size.y, false);
+    const sig = `${wallMeshes.length}|${wallMeshes[0]?.uuid}|${wallMeshes[0]?.scale.y}|${window.windowShutters?.length}`;
+    if (sig === veil.sig) return;
+    veil.sig = sig;
+    veil.walls.clear();
+    const add = o => {
+      const m = new THREE.Mesh(o.geometry, veil.solid);
+      m.matrixAutoUpdate = false;
+      o.updateWorldMatrix(true, false);
+      m.matrix = o.matrixWorld; // wandert mit, wenn der Rollladen fährt
+      veil.walls.add(m);
+    };
+    wallMeshes.forEach(g => g.traverse(o => { if (o.isMesh && o.castShadow) add(o); }));
+    (window.windowShutters || []).forEach(w => add(w.curtain));
+  };
+  sky.nextDrop = () => (apart() && veil?.last ? veil.last + 31 : Infinity);
+  // Ruft die Bildschleife bei jedem Durchlauf auf. with3d: Das Haus wurde gerade neu gezeichnet, also muss der Regen mit
+  sky.drizzle = (now, with3d) => {
+    if (!apart() || !window.HomePlanFast.shown()) {
+      if (veil && veil.last && !apart()) { veil.last = 0; veil.r.domElement.hidden = true; }
+      return;
+    }
+    if (!veil) makeVeil();
+    if (!veil || (!with3d && now - veil.last < 28)) return;
+    move(veil.last ? Math.min(0.1, (now - veil.last) / 1000) : 0.016);
+    veil.last = now;
+    veil.r.domElement.hidden = false;
+    fitVeil();
+    veil.rain.visible = kind === 'rain';
+    veil.snow.visible = kind === 'snow';
+    veil.s.fog = scene.fog;
+    veil.r.render(veil.s, camera);
+  };
+
   sky.tick = dt => {
     window.HomePlanGlow?.tick(dt);
     if (!fall) return;
+    const here = wet() && !apart();
+    fall.rain.visible = here && kind === 'rain';
+    fall.snow.visible = here && kind === 'snow';
+    if (here) move(dt);
+  };
+  const move = dt => {
     const rain = kind === 'rain';
-    const snow = kind === 'snow';
-    fall.rain.visible = rain;
-    fall.snow.visible = snow;
-    if (!rain && !snow) return;
     const p = (rain ? fall.rain : fall.snow).geometry.attributes.position;
     const a = p.array;
     fall.seeds.forEach((s, i) => {
@@ -297,7 +367,7 @@
     });
     p.needsUpdate = true;
   };
-  sky.falling = () => kind === 'rain' || kind === 'snow';
+  sky.falling = () => wet() && !apart();
   window.HomePlanSky = sky;
 
   // ── Einstellungen → Allgemein: Ausrichtung des Hauses ───────────────────
