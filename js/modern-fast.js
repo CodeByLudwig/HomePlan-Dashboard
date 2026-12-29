@@ -5,6 +5,7 @@
   const HIDDEN = 30;
   const fast = { on: true };
   window.HomePlanFast = fast;
+  const lite = Boolean(window.HomePlanLite?.on); // schwaches Gerät, siehe js/modern-lite.js
 
   // ── Animationen, die der Browser sonst bei jedem Bild komplett neu berechnet: 10 Schritte je Sekunde reichen ──
   const SLOW = ['n-turn', 'mzLiveDotPulse'];
@@ -28,7 +29,7 @@
   const cast = new Map(); // Lampe → hatte sie beim letzten Bild schon Schatten?
   // Die Zahl der Lampen mit Schatten steckt fest in den Shadern: Ändert sie sich, baut die Grafikkarte alle neu (Hänger bis zu Sekunden).
   // Die Zeitreise hält sie deshalb fest: ausgeschaltete Lampen füllen auf, über CAP hinaus bekommen nur die hellsten einen Schatten.
-  const CAP = 5;
+  const CAP = lite ? 2 : 5;
   let held3d = 0;
   let ready3d = false; // erstes Bild der Zeitreise rechnet alle Schatten auf einmal
   const due3d = new Set();
@@ -115,6 +116,10 @@
   };
   fast.warm = async () => {
     warming = true;
+    if (lite) {
+      renderer.setPixelRatio(Math.min(devicePixelRatio || 1, RATIO[0]));
+      dirLight.shadow.mapSize.set(1024, 1024);
+    }
     const until = performance.now() + 8000;
     try {
       window.updateSmart3D?.(0); // legt beim ersten Mal noch Teile an
@@ -147,7 +152,7 @@
   let goal = 0; // daran wird gerade gearbeitet
   const done = new Set(); // Stufen, die fertig übersetzt sind
   const failed = new Set();
-  const stage = n => (n <= 3 ? 3 : n <= 6 ? 6 : n);
+  const stage = n => (lite ? 1 : n <= 3 ? 3 : n <= 6 ? 6 : n);
   const learn = async n => {
     goal = n;
     // Klappt es nicht rechtzeitig, bleibt es bei der jetzigen Stufe
@@ -246,7 +251,7 @@
   addEventListener('resize', () => fast.wake());
   document.addEventListener('visibilitychange', () => fast.wake());
   new MutationObserver(() => fast.wake()).observe(document.body, { attributes: true, attributeFilter: ['class', 'data-tab'] });
-  const RATIO = [1.5, 1, 0.8];
+  const RATIO = lite ? [1, 0.8, 0.65] : [1.5, 1, 0.8];
   let step = 0;
   fast.due = now => {
     if (!eye) watch();
@@ -265,14 +270,14 @@
     const gap = now - last;
     // Bewegung bis 60 Bilder, Sternansicht und Saugroboter 30, sonst viermal je Sekunde für alles, was sich leise ändert
     alert = Boolean(full);
-    need = full ? 14 : half ? 31 : soft ? 62 : 250;
+    need = full ? 14 : half ? 31 : soft ? (lite ? 125 : 62) : lite ? 500 : 250;
     if (gap < need) return false;
     if (full && gap < 1000) {
       slow.n++;
       slow.sum += gap;
       if (slow.n >= 50 || slow.sum > 4000) {
         // Zu langsam: etwas gröber zeichnen
-        if (slow.sum / slow.n > 42 && step < RATIO.length - 1) { step++; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, RATIO[step])); }
+        if (slow.sum / slow.n > (lite ? 28 : 42) && step < RATIO.length - 1) { step++; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, RATIO[step])); }
         slow = { n: 0, sum: 0 };
       }
     } else slow = { n: 0, sum: 0 };

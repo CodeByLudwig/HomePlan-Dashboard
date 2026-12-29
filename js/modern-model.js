@@ -32,7 +32,7 @@
 
   // ── Qualität: 30 Bilder je Sekunde reichen. Schafft das Gerät sie nicht, wird es schrittweise einfacher. ──
   const LEVELS = [{ ratio: 1.5, blur: true, ms: 32 }, { ratio: 1, blur: true, ms: 32 }, { ratio: 1, blur: false, ms: 32 }, { ratio: 0.75, blur: false, ms: 50 }, { ratio: 0.6, blur: false, ms: 80 }];
-  let q = Math.min(LEVELS.length - 1, Number(sessionStorage.getItem('hp_model_stufe')) || 0);
+  let q = Math.min(LEVELS.length - 1, Number(sessionStorage.getItem('hp_model_stufe')) || (window.HomePlanLite?.on ? 3 : 0));
   let last = 0;
   let slow = { n: 0, sum: 0 };
   const setLevel = n => {

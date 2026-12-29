@@ -322,7 +322,7 @@
     wallMeshes.forEach(g => g.traverse(o => { if (o.isMesh && o.castShadow) add(o); }));
     (window.windowShutters || []).forEach(w => add(w.curtain));
   };
-  sky.nextDrop = () => (apart() && veil?.last ? veil.last + 31 : Infinity);
+  sky.nextDrop = () => (apart() && veil?.last ? veil.last + (window.HomePlanLite?.on ? 62 : 31) : Infinity);
   // Ruft die Bildschleife bei jedem Durchlauf auf. with3d: Das Haus wurde gerade neu gezeichnet, also muss der Regen mit
   sky.drizzle = (now, with3d) => {
     if (!apart() || !window.HomePlanFast.shown()) {
@@ -330,7 +330,7 @@
       return;
     }
     if (!veil) makeVeil();
-    if (!veil || (!with3d && now - veil.last < 28)) return;
+    if (!veil || (!with3d && now - veil.last < (window.HomePlanLite?.on ? 58 : 28))) return;
     move(veil.last ? Math.min(0.1, (now - veil.last) / 1000) : 0.016);
     veil.last = now;
     veil.r.domElement.hidden = false;

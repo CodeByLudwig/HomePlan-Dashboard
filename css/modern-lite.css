@@ -1,0 +1,26 @@
+/* Leicht-Modus (js/modern-lite.js): spart die Effekte, die die Grafikkarte in jedem Bild neu rechnen muss.
+   :not(#_) hebt nur das Gewicht der Regel, damit sie gegen die vielen !important gewinnt. */
+html[data-tempo="leicht"] :not(#_#_),
+html[data-tempo="leicht"] :not(#_#_)::before,
+html[data-tempo="leicht"] :not(#_#_)::after { -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+
+/* Aurora bleibt, steht aber still. Die Verläufe sind auch ohne Weichzeichner weich. */
+html[data-tempo="leicht"] .mz-orb:not(#_#_) { animation:none !important; filter:none !important; }
+
+/* Assistenten-Leiste, Orb, Sperrbildschirm und Wolken: Farben ja, Dauerbewegung nein */
+html[data-tempo="leicht"] :is(.n-askbar, .n-orb, .n-orb i, .dash-saver):not(#_#_),
+html[data-tempo="leicht"] .n-askbar:not(#_#_)::before { animation:none !important; }
+html[data-tempo="leicht"] :is(.n-sky, .n3-sky) :not(#_#_) { animation:none !important; }
+
+/* Was über Inhalten liegt, wird dafür dichter */
+html[data-tempo="leicht"][data-theme="dark"] .nav.is-stuck:not(#_#_),
+html[data-tempo="leicht"][data-theme="dark"] :is(.dimpop, .pop-box, .rs-box, .nav-more, .n3-time, .mz-3d-fs):not(#_#_) { background:#0c1326 !important; }
+html[data-tempo="leicht"][data-theme="light"] .nav.is-stuck:not(#_#_),
+html[data-tempo="leicht"][data-theme="light"] :is(.dimpop, .pop-box, .rs-box, .nav-more, .n3-time, .mz-3d-fs):not(#_#_) { background:#f4f7fc !important; }
+
+/* Bewegungswellen im Haus zeigen etwas an und bleiben, aber in Stufen statt bei jedem Bildschirmtakt */
+html[data-tempo="leicht"] .gh-wave:not(#_#_) { animation-timing-function:steps(6) !important; }
+
+/* Fenster: gleiche Farben, aber ohne durchscheinenden Text */
+html[data-tempo="leicht"][data-theme="dark"] :is(.mz-modal, .mz-cmd-box, .hp-wizard-card):not(#_#_) { background-color:#0c1326 !important; }
+html[data-tempo="leicht"][data-theme="light"] :is(.mz-modal, .mz-cmd-box, .hp-wizard-card):not(#_#_) { background-color:#f4f7fc !important; }

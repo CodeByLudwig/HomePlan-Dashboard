@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.11.2 – 29.12.2026
+
+### Neu
+- Leicht-Modus für ältere Tablets wie das iPad 7: keine Dauerbewegung und kein Weichzeichner im Hintergrund, einfacheres 3D-Haus. Er schaltet sich auf kleinen iPads selbst ein, umstellen unter Einstellungen → Allgemein → Leistung.
+
 ## 2.11.1 – 29.12.2026
 
 ### Geändert
