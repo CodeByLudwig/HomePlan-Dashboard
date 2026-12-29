@@ -1,6 +1,6 @@
 {
   "name": "homeplan",
-  "version": "2.10.1",
+  "version": "2.11.0",
   "description": "Vereintes 2D Smart-Home-Dashboard & interaktives 3D-Hausmodell für Homey Pro & Home Assistant",
   "main": "server.js",
   "scripts": {

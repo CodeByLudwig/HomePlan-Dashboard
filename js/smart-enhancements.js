@@ -330,20 +330,26 @@
     const tasks = [];
 
     (sc.lampDevices || []).forEach(l => {
-      if (getVal(`${l.id}:onoff`)) tasks.push(d.setCap(l.id, 'onoff', false));
+      if (getVal(`${l.id}:onoff`)) tasks.push(() => d.setCap(l.id, 'onoff', false));
     });
     (sc.mediaDevices || []).forEach(m => {
-      if (getVal(`${m.id}:onoff`)) tasks.push(d.setCap(m.id, 'onoff', false));
+      if (getVal(`${m.id}:onoff`)) tasks.push(() => d.setCap(m.id, 'onoff', false));
     });
     (sc.blindsDevices || []).forEach(b => {
-      tasks.push(d.setCap(b.id, 'windowcoverings_set', 0));
+      tasks.push(() => d.setCap(b.id, 'windowcoverings_set', 0));
     });
 
     const flowIds = sc.flows?.[mode] || [];
-    flowIds.forEach(fid => tasks.push(d.triggerFlow(fid)));
+    flowIds.forEach(fid => tasks.push(() => d.triggerFlow(fid)));
+
+    // Gute Nacht als Welle durch die Räume (js/modern-night.js)
+    if (mode === 'night' && window.HomePlanNight?.start({ lamps: sc.lampDevices || [], media: sc.mediaDevices || [], blinds: sc.blindsDevices || [], flows: flowIds })) {
+      if (modal) modal.hidden = true;
+      return;
+    }
 
     if (modal) modal.hidden = true;
-    await Promise.allSettled(tasks);
+    await Promise.allSettled(tasks.map(run => run()));
     if (typeof window.showToast === 'function') {
       window.showToast(mode === 'night' ? tr('smart.toast_night', '🌙 Gute-Nacht-Routine ausgeführt') : tr('smart.toast_away', '🚪 Haus-verlassen-Routine aktiviert'));
     }
@@ -942,6 +948,16 @@
       group: tr('smart.cmd_grp_scenes', 'Routine'),
       keywords: 'nacht schlafen sleep night routine',
       run: () => runPreCheckAction('night')
+    });
+    if (window.HomePlanWeek) items.push({
+      id: 'scene:week',
+      cat: 'scenes',
+      svgId: 'i-star',
+      label: document.documentElement.lang === 'en' ? 'Your week' : 'Deine Woche',
+      sub: document.documentElement.lang === 'en' ? 'Music, light, power and stars' : 'Rückblick: Musik, Licht, Strom und Sterne',
+      group: tr('smart.cmd_grp_scenes', 'Routine'),
+      keywords: 'woche rückblick wochenrückblick week review wrapped',
+      run: () => window.HomePlanWeek.open()
     });
     items.push({
       id: 'scene:away',
@@ -3900,7 +3916,7 @@
       card.className = 'card mz-activity-card';
       card.innerHTML = `
         <div class="mz-card-head-row">
-          <h2><span data-i18n="smart.act_title">${tr('smart.act_title', '📜 Live-Aktivitäts-Feed')}</span></h2>
+          <h2><span data-i18n="smart.act_title">${tr('smart.act_title', 'Letzte Ereignisse')}</span></h2>
           <button type="button" class="mz-mood-off" id="mz-act-clear-btn">${tr('smart.act_clear', 'Leeren')}</button>
         </div>
         <div class="mz-act-filters" id="mz-act-filters"></div>
@@ -3916,7 +3932,7 @@
     }
 
     const titleEl = card.querySelector('[data-i18n="smart.act_title"]');
-    if (titleEl) titleEl.textContent = tr('smart.act_title', '📜 Live-Aktivitäts-Feed');
+    if (titleEl) titleEl.textContent = tr('smart.act_title', 'Letzte Ereignisse');
     const clearBtn = card.querySelector('#mz-act-clear-btn');
     if (clearBtn) clearBtn.textContent = tr('smart.act_clear', 'Leeren');
 

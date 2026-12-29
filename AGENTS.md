@@ -104,6 +104,12 @@ Fertige Astrofotos: `js/modern-fotos.js` (Verwaltung in der Astro-Zentrale, Plat
 
 Zielplaner: `js/modern-plan.js` zeigt an, gerechnet wird in `rank()` in `js/modern-stars.js` (Höhe, freie Sicht, Wolken, Mond, Bildfeld, Filter). Filter stehen in `astro.filters` mit `kind` `dual` (nur Leuchtnebel), `tri` (auch Galaxien) oder `none`. Die freie Sicht liegt im Sammler (`/plan`, `/sicht`). Die Vorhersage der nächsten Nächte macht `outlook()` (drei Wettermodelle, mittlerer Wert). `homey/astro-nachricht.js` lädt `modern-sky.js`, `modern-stars.js` und `modern-plan.js` ohne Browser im HomeyScript. Diese drei dürfen deshalb beim Laden nichts aus dem DOM brauchen. Vorschaubilder kommen aus der Himmelsdurchmusterung DSS2 (CDS Straßburg), der Sammler hebt sie auf (`/himmel`). Neue Ziele kommen in die Liste `DSO`, Koordinaten J2000 in Grad.
 
+Wächter, Hitzeschutz, Wochenrückblick: Alle Regeln stehen in `umbrel/astro/sammler.py` (`watch`, `shade`, `lamps`, `week`). `homey/waechter.js` läuft jede Minute im Homey, schickt den Stand an `/puls` und schaltet nur, was zurückkommt. Anzeige: `js/modern-watch.js` (Astro-Karte, Schalter), `js/modern-week.js`, Hitzeschutz in `js/modern-guard.js`. Zwei Logik-Variablen für andere Flows: `Astro_Modus` und `Hitzeschutz_Sonne`.
+
+Sicherheit: `js/modern-guard.js` ersetzt die Karten auf der Seite „Sicherheit“ und die Schutz-Karte der Startseite nur in der Darstellung. Die alten Karten bleiben versteckt im DOM, weil der Schieber deren Flow-Knöpfe (`.sec-on`, `.sec-off`) nutzt. `js/modern-night.js` ist die Gute-Nacht-Welle.
+
+Energie und Medien: `js/modern-pages.js` zeichnet die Köpfe von „Räume“, „Energie“ und „Medien“ (bei „Räume“ schaltet ein Tipp auf den Raum dessen Licht), die Homey-Karte und den Grundriss beim Saugroboter. Das Haus kommt aus `HomePlanGuard.draw(look)` in `js/modern-guard.js`, muss also danach geladen werden. Alte Karten bleiben auch hier versteckt im DOM.
+
 Dialoge brauchen `position: fixed !important`, sonst setzt eine alte Regel `absolute` und das Fenster rutscht beim Scrollen weg.
 
 Vorschau für Stimmungen: `js/modern-preview.js`. Friert wie die Zeitreise alle schaltenden Funktionen ein. Für neue Aktionskarten in Flows `flowPlan()` erweitern. Niemals `setDeviceColor()` in der Vorschau nutzen, das schaltet echt. Flows mit Anwesenheit oder Alarm laufen absichtlich ohne Vorschau.

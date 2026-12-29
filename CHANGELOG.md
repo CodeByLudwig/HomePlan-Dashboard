@@ -1,5 +1,21 @@
 # Änderungen
 
+## 2.11.0 – 29.12.2026
+
+### Neu
+- Sicherheit, Räume, Energie & Charts und Medien & System zeigen oben das Haus als Grafik: Bewegung, Licht in der echten Lampenfarbe, Verbrauch oder Musik je Raum.
+- Räume: Ein Tipp auf einen Raum im Haus schaltet dessen Licht, dazu gibt es „Alle Lichter aus“.
+- Schutz an und aus per Schieber mit Schild, auf der Sicherheitsseite und der Startseite.
+- Sicherheit: Tagesverlauf und Batterie je Melder, Rollläden als Fenster, Daheim, Unterwegs und Schlafen zeigen den aktiven Zustand.
+- Saugroboter: Raum im Grundriss auswählen.
+- Gute-Nacht-Welle: Rollläden und Licht gehen Raum für Raum aus.
+- Teleskop-Wächter, Hitzeschutz und Wochenrückblick. Sie brauchen den neuen Astro-Sammler und das Skript `homey/waechter.js` im Homey.
+
+### Geändert
+- Homey-System als zwei Tachos mit Speicher und Laufzeit darunter.
+- Überschriften und Legenden der Diagramme sind ruhiger.
+- Die Karte „Letzte Ereignisse“ auf der Seite Medien & System entfällt.
+
 ## 2.10.1 – 29.12.2026
 
 ### Geändert
