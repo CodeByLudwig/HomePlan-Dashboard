@@ -24,3 +24,8 @@ html[data-tempo="leicht"] .gh-wave:not(#_#_) { animation-timing-function:steps(6
 /* Fenster: gleiche Farben, aber ohne durchscheinenden Text */
 html[data-tempo="leicht"][data-theme="dark"] :is(.mz-modal, .mz-cmd-box, .hp-wizard-card):not(#_#_) { background-color:#0c1326 !important; }
 html[data-tempo="leicht"][data-theme="light"] :is(.mz-modal, .mz-cmd-box, .hp-wizard-card):not(#_#_) { background-color:#f4f7fc !important; }
+
+/* Scrollen: große weiche Schatten kosten beim Nachzeichnen viel und sind auf dem dunklen Grund kaum zu sehen */
+html[data-tempo="leicht"] :is(.card, .hero, .tile, .chip2, .s2):not(#_#_) { box-shadow:none !important; }
+html[data-tempo="leicht"] .hs-dot:not(#_#_) { animation:none !important; }
+html[data-tempo="leicht"] .n-word:not(#_#_) { animation:none !important; }

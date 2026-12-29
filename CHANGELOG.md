@@ -1,5 +1,15 @@
 # Änderungen
 
+## 2.11.3 – 29.12.2026
+
+### Behoben
+- Die Musikauswahl öffnet sich immer im sichtbaren Bereich, auch nach dem Scrollen. Am Handy im Querformat ist die Liste wieder gut erreichbar.
+- Die Leiste des Assistenten sitzt im Querformat auf dem Tablet genau in der Mitte.
+
+### Geändert
+- Schnellerer Start über https: Programmdateien bleiben auf dem Gerät gespeichert, bis es eine neue Fassung gibt.
+- Leicht-Modus: weniger Schatten, damit das Scrollen flüssiger läuft.
+
 ## 2.11.2 – 29.12.2026
 
 ### Neu

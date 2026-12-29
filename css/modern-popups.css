@@ -383,3 +383,6 @@ html[data-ui="neu"] #mz-live-modal .n-cards { margin:14px auto 16px; }
 @media (hover:hover) { html[data-ui="neu"] .n-card .n-card-btn:not([data-act="toggle"]):hover { background:rgba(168,85,247,.24); } html[data-ui="neu"] .n-card .n-card-btn[data-act="toggle"]:hover { filter:brightness(1.1); } }
 @keyframes n-card-in { from { opacity:0; transform:translateY(6px); } }
 @media (prefers-reduced-motion:reduce) { html[data-ui="neu"] .n-card, html[data-ui="neu"] .n-card-art { animation:none !important; } }
+
+/* Alle Fenster am Bildschirm festmachen: eine alte Regel für body > * setzt sie sonst auf absolute, dann öffnen sie sich beim Scrollen außerhalb */
+html[data-ui="neu"] dialog[open] { position:fixed !important; }
