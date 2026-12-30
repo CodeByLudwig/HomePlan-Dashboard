@@ -118,4 +118,33 @@
   };
   fetchLate();
   new MutationObserver(fetchLate).observe(hero, { childList: true, subtree: true });
+
+  // „Einstellungen“ und „Werkzeuge“ sitzen mit im Kopf, die Zeile mit dem Namen darüber entfällt
+  const dockTools = () => {
+    const bar = document.querySelector('body > .dash-tools');
+    if (!bar) return false;
+    const menu = document.createElement('div');
+    menu.className = 'nh-tools';
+    const cfg = bar.querySelector('.dash-tool-cfg');
+    if (cfg) { // am Handy ist nur Platz für einen Knopf, dort steht „Einstellungen“ im Menü
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'dash-tool more is-cfg';
+      b.title = en ? 'Settings' : 'Einstellungen';
+      b.append(cfg.querySelector('svg').cloneNode(true));
+      b.addEventListener('click', () => cfg.click());
+      menu.append(b);
+    }
+    menu.append(...bar.querySelectorAll('.dash-tool.more'));
+    bar.append(menu);
+    side.append(bar);
+    document.body.classList.add('nh-notop');
+    document.addEventListener('pointerdown', e => { if (!bar.contains(e.target)) bar.classList.remove('open'); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') bar.classList.remove('open'); });
+    return true;
+  };
+  if (!dockTools()) {
+    const wait = new MutationObserver(() => { if (dockTools()) wait.disconnect(); });
+    wait.observe(document.body, { childList: true });
+  }
 })();

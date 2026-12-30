@@ -1,5 +1,16 @@
 # Änderungen
 
+## 2.11.5 – 30.12.2026
+
+### Geändert
+- Einstellungen und Werkzeuge sitzen jetzt im Kopf. Die Zeile mit dem Namen darüber entfällt, alles rückt nach oben. Die Werkzeuge öffnen sich als Menü mit Beschriftung.
+- Die erste Sektion jeder Seite hat keinen doppelten Rahmen mehr.
+- Sternansicht auf dem Tablet im Querformat: flaches Fenster unten mit den Knöpfen nebeneinander, mehr Platz für den Himmel.
+
+### Behoben
+- Das Fenster der Sternansicht wird bei langen Texten nicht mehr abgeschnitten.
+- Gleicher Abstand über und unter dem Hinweis des Tages im Kopf.
+
 ## 2.11.4 – 29.12.2026
 
 ### Behoben

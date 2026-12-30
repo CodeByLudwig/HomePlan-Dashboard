@@ -198,7 +198,7 @@ html[data-ui="neu"][data-theme] .dash-main .nh-one .s2.s2:nth-child(n+5) .s2-ico
 .nh-side { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
 html[data-ui="neu"][data-theme] body .hero.nh-flat.nh-flat.nh-flat .nh-side > :is(.mz-hero-wx, .chip2) { position: static !important; display: flex !important; flex: none !important; align-items: center; width: auto !important; min-width: 0; height: 42px !important; min-height: 42px !important; margin: 0 !important; padding: 0 15px !important; border-radius: 21px !important; font-size: 13px !important; white-space: nowrap; }
 html[data-ui="neu"][data-theme] body .hero.nh-flat .nh-side > .chip2 { gap: 8px !important; border: 1px solid rgb(129 140 248 / .5) !important; background: linear-gradient(100deg, #312e81, #4338ca) !important; color: #fff !important; font-weight: 650; } html[data-ui="neu"][data-theme] body .hero.nh-flat .nh-side > .chip2 svg { width: 18px !important; height: 18px !important; color: #e0e7ff; } html[data-ui="neu"] .hero .nh-side > .chip2:focus-visible { outline: 2px solid #9cc0ff; outline-offset: 2px; }
-.nh-foot { display: flex; align-items: center; justify-content: center; text-align: center; gap: 4px 14px; min-width: 0; margin-top: 14px; padding-top: 11px; border-top: 1px solid var(--p-line); font-size: 13px; line-height: 1.35; color: var(--p-mut); } .nh-foot > [data-status] { flex: none; margin: 0 !important; font-size: 13px !important; font-weight: 600; color: var(--p-fg); }
+.nh-foot { display: flex; align-items: center; justify-content: center; text-align: center; gap: 4px 14px; min-width: 0; margin: 14px 0 -11px; padding-top: 11px; border-top: 1px solid var(--p-line); font-size: 13px; line-height: 1.35; color: var(--p-mut); } .nh-foot > [data-status] { flex: none; margin: 0 !important; font-size: 13px !important; font-weight: 600; color: var(--p-fg); }
 html[data-ui="neu"][data-theme] body .hero.nh-flat.nh-flat.nh-flat .nh-foot .mz-briefing-bar { flex: 0 1 auto; width: auto; min-width: 0; max-width: 100%; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; font-size: 13px !important; text-align: center; justify-content: center; }
 @media (max-width: 900px), (max-height: 500px) and (pointer: coarse) { html[data-ui="neu"][data-theme] body[data-tab="v5"] .hero.nh-flat.nh-flat.nh-flat.nh-flat :is(.nh-foot, .nh-side, .nh-side > *) { display: none !important; } html[data-ui="neu"][data-theme] body[data-tab="v5"] .hero.nh-flat.nh-flat.nh-flat.nh-flat .n-askbar { width: 100% !important; } }
 @media (min-width: 769px) { .hero.nh-flat .nh-side { grid-column: 3; grid-row: 1 / 3; } .hero.nh-flat .nh-foot { grid-column: 1 / -1; grid-row: 3; } }
@@ -206,9 +206,55 @@ html[data-ui="neu"][data-theme] body .hero.nh-flat.nh-flat.nh-flat .nh-foot .mz-
 @media (max-width: 768px) {
   html[data-ui="neu"][data-theme] body .hero.nh-flat.nh-flat.nh-flat .hero-top { position: relative; display: grid !important; grid-template-columns: minmax(0, 1fr) auto !important; }
   html[data-ui="neu"][data-theme] body .hero.nh-flat.nh-flat.nh-flat .nh-side { display: contents !important; } html[data-ui="neu"][data-theme] body .hero.nh-flat.nh-flat.nh-flat .nh-side > .mz-hero-wx { grid-column: 2; grid-row: 1 / 3; align-self: center; justify-self: end; } html[data-ui="neu"][data-theme] body .hero.nh-flat.nh-flat.nh-flat .hero-top .n-askbar { grid-column: 1 / -1; grid-row: 3; width: calc(100% - 58px) !important; } html[data-ui="neu"][data-theme] body .hero.nh-flat.nh-flat.nh-flat .nh-side > .chip2 { grid-column: 2; grid-row: 3; align-self: end; justify-self: end; width: 48px !important; height: 48px !important; border-radius: 24px !important; }
-  .nh-foot { display: block; margin-top: 12px; padding-top: 10px; } html[data-ui="neu"][data-theme] body .hero.nh-flat.nh-flat.nh-flat .nh-foot :is([data-status], .mz-briefing-bar, .mz-briefing-bar > span:not(.mz-briefing-ico)) { display: inline !important; } .nh-foot > [data-status] { margin-right: 8px !important; } .nh-foot > [data-status] .hs-dot { display: inline-block; margin-right: 7px; }
+  .nh-foot { display: block; margin: 12px 0 -7px; padding-top: 10px; } html[data-ui="neu"][data-theme] body .hero.nh-flat.nh-flat.nh-flat .nh-foot :is([data-status], .mz-briefing-bar, .mz-briefing-bar > span:not(.mz-briefing-ico)) { display: inline !important; } .nh-foot > [data-status] { margin-right: 8px !important; } .nh-foot > [data-status] .hs-dot { display: inline-block; margin-right: 7px; }
 }
 
 /* Kopf ab 1000 px: Suche genau in der Mitte, links und rechts gleich breit */
 @media (min-width: 1000px) { html[data-ui="neu"][data-theme] body .hero.nh-flat.nh-flat.nh-flat.nh-flat { grid-template-columns: minmax(235px, 1fr) minmax(300px, 380px) minmax(235px, 1fr) !important; } }
 @media (min-width: 1400px) { html[data-ui="neu"][data-theme] body .hero.nh-flat.nh-flat.nh-flat.nh-flat { grid-template-columns: minmax(235px, 1fr) minmax(300px, 450px) minmax(235px, 1fr) !important; } }
+
+/* Erste Karte jeder Seite ohne eigenen Kasten: ihre Flächen haben schon einen Rahmen (:not(#_) hebt nur das Gewicht) */
+.dash-main .grid > .card:is(.nh-one, .n-rooms, .n-power, .n-media, .n-guard):not(#_#_) { gap: var(--n-gap) !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; overflow: visible !important; }
+.dash-main .grid > .card:is(.nh-one, .n-rooms, .n-power, .n-media, .n-guard):not(#_#_)::before, .dash-main .grid > .card:is(.nh-one, .n-rooms, .n-power, .n-media, .n-guard):not(#_#_)::after { content: none !important; }
+
+/* Einstellungen und Werkzeuge im Kopf statt in einer eigenen Zeile darüber (js/modern-home.js) */
+body.nh-notop > h1.hp-top-brand:not(#_#_) { display: none !important; }
+@media (min-width: 769px) { body.nh-notop:not(.hp-3d-fullscreen):not(#_#_) { padding-top: max(18px, calc(env(safe-area-inset-top, 0px) + 8px)) !important; } }
+.nh-side .dash-tools:not(#_#_) { position: relative !important; inset: auto !important; z-index: auto; display: flex !important; flex: none; flex-direction: row-reverse; gap: 8px !important; max-width: none; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.nh-side .dash-tools > .dash-tool:not(#_#_) { flex: none; display: flex !important; align-items: center; justify-content: center; width: 42px !important; min-width: 42px !important; height: 42px !important; margin: 0 !important; padding: 0 !important; border-radius: 50% !important; }
+.nh-side .dash-tools > .dash-tool-cfg:not(#_#_) span { display: none !important; }
+.nh-tools { position: absolute; top: calc(100% + 10px); right: 0; z-index: 5; display: none; width: 236px; padding: 8px; border: 1px solid rgb(148 178 255 / .28); border-radius: 20px; background: #0c1326; box-shadow: 0 24px 60px rgb(2 6 23 / .6); }
+html[data-theme="light"] .nh-tools { background: #f4f7fc; box-shadow: 0 20px 46px rgb(15 23 42 / .22); }
+.dash-tools.open .nh-tools { display: grid; gap: 2px; }
+.nh-tools .dash-tool:not(#_#_) { display: flex !important; align-items: center; justify-content: flex-start; gap: 12px; width: 100% !important; height: 46px !important; min-height: 46px !important; margin: 0 !important; padding: 0 12px !important; border: 0 !important; border-radius: 13px !important; background: none !important; box-shadow: none !important; color: var(--p-fg) !important; }
+.nh-tools .dash-tool:not(#_#_)::after { content: attr(title); font-size: 14px; font-weight: 600; }
+@media (hover: hover) { .nh-tools .dash-tool:not(#_#_):hover { background: rgb(148 178 255 / .14) !important; } }
+.nh-tools .is-cfg:not(#_#_) { display: none !important; }
+.hero.nh-flat:has(.dash-tools.open):not(#_#_) { z-index: 65 !important; overflow: visible !important; }
+/* Wetter gibt nach, wenn es eng wird; „Check / Nacht“ zeigt Text erst, wenn alles daneben passt */
+.nh-side > .mz-hero-wx { order: 1; } .nh-side > .chip2 { order: 2; } .nh-side > .dash-tools { order: 3; }
+@media (min-width: 769px) { .nh-side { min-width: 0; gap: 8px; } .hero.nh-flat .nh-side > .mz-hero-wx:not(#_#_) { flex: 0 1 auto !important; overflow: hidden; } }
+@media (max-width: 1399px) { .hero.nh-flat .nh-side > .chip2:not(#_#_) { justify-content: center; width: 42px !important; padding: 0 !important; } .nh-side > .chip2 > span { display: none; } }
+@media (max-width: 768px) {
+  .hero.nh-flat .hero-top:not(#_#_) { grid-template-columns: minmax(0, 1fr) auto auto !important; column-gap: 8px; }
+  .hero.nh-flat .nh-side > .dash-tools:not(#_#_) { grid-column: 3; grid-row: 1 / 3; align-self: center; }
+  .hero.nh-flat .nh-side > .chip2:not(#_#_) { grid-column: 2 / 4 !important; width: 48px !important; }
+  .hero.nh-flat .nh-side > .mz-hero-wx:not(#_#_) { padding: 0 11px !important; }
+  .nh-side .dash-tools > .dash-tool-cfg:not(#_#_) { display: none !important; }
+  .nh-tools .is-cfg:not(#_#_) { display: flex !important; }
+}
+@media (max-width: 768px) { .hero.nh-flat :is(.hero-greet, .hero-greet span, .hero-page):not(#_#_) { font-size: 18px !important; } .hero.nh-flat .nh-side > .mz-hero-wx:not(#_#_) { gap: 5px !important; padding: 0 9px !important; } }
+/* Tablet hochkant: Einstellungen wandern ins Menü, vom Wetter bleibt die Temperatur */
+@media (min-width: 769px) and (max-width: 999px) {
+  .hero.nh-flat:not(#_#_), .hero.nh-flat .hero-top:not(#_#_) { grid-template-columns: 220px minmax(0, 1fr) auto !important; }
+  .hero.nh-flat :is(.hero-greet, .hero-page):not(#_#_) { font-size: 20px !important; }
+  .hero.nh-flat .mz-hero-wx > span:last-of-type:not(#_#_) { display: none !important; }
+  .nh-side .dash-tools > .dash-tool-cfg:not(#_#_) { display: none !important; } .nh-tools .is-cfg:not(#_#_) { display: flex !important; }
+}
+/* 3D-Haus auf kleinen Schirmen: nur Suche und Werkzeuge */
+@media (max-width: 900px), (max-height: 500px) and (pointer: coarse) {
+  body[data-tab="v5"] .hero.nh-flat .hero-top:not(#_#_) { display: flex !important; align-items: center; gap: 8px; }
+  body[data-tab="v5"] .hero.nh-flat .hero-top .n-askbar:not(#_#_) { flex: 1 1 0; width: auto !important; min-width: 0; }
+  body[data-tab="v5"] .hero.nh-flat .nh-side:not(#_#_) { display: flex !important; order: 9; }
+  body[data-tab="v5"] .hero.nh-flat .nh-side > .dash-tools:not(#_#_) { display: flex !important; }
+}

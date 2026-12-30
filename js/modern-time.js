@@ -279,7 +279,7 @@
     const w = root.clientWidth;
     const h = root.clientHeight;
     if (open && w && h) {
-      const side = w >= 900;
+      const side = w >= 900 && bar_.offsetWidth < 400; // breites Fenster: Platz ist darüber, nicht daneben
       if (side) {
         camera.zoom = 0.96;
         camera.setViewOffset(w, h, Math.round(-(bar_.offsetWidth + 20) / 2), 0, w, h);

@@ -373,7 +373,7 @@
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
         renderer.setSize(w, h);
-        if (!moved && !(typeof fpvMode !== 'undefined' && fpvMode)) fit(last);
+        if (!moved && !window.HomePlanStars?.on && !(typeof fpvMode !== 'undefined' && fpvMode)) fit(last);
       }, 160);
     };
     new ResizeObserver(refit).observe(stage);
