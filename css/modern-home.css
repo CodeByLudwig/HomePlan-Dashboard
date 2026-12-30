@@ -10,7 +10,7 @@ html[data-ui="neu"] [data-view="v0"].active > .grid.grid.grid > .card.mz-vent-ca
 html[data-ui="neu"] [data-view="v0"].active > .grid.grid.grid > .card.k-forecast { order: 33 !important; }
 html[data-ui="neu"] [data-view="v0"].active > .grid.grid.grid > .card.k-stack { order: 41 !important; }
 html[data-ui="neu"] [data-view="v0"].active > .grid.grid.grid > .card.k-history { order: 42 !important; }
-.nh-musik { order: 20; } .nh-klima { order: 30; } .nh-schutz { order: 40; }
+.nh-astro { order: 14; } .nh-musik { order: 20; } .nh-klima { order: 30; } .nh-schutz { order: 40; }
 
 /* „Gerade aktiv“ unter den vier Kacheln; ist nichts an, fehlt die Zeile */
 html[data-ui="neu"] .dash-main .k-active.k-active.nh-aktiv { padding: 12px 0 0 !important; }
@@ -22,22 +22,37 @@ html[data-ui="neu"] .nh-head:not([hidden]) { grid-column: 1 / -1; display: flex;
 .nh-head svg { order: 2; flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: .7; transition: transform .2s; }
 .nh-head[aria-expanded="false"] svg { transform: rotate(-90deg); }
 .nh-head:focus-visible { outline: 2px solid #60a5fa; outline-offset: 2px; border-radius: 12px; }
-html[data-ui="neu"] [data-view="v0"] > .grid.grid.grid.nh-zu-musik > .card.k-media,
-html[data-ui="neu"] [data-view="v0"] > .grid.grid.grid.nh-zu-klima > .card:is(.k-roomtemps, .mz-vent-card, .k-forecast),
-html[data-ui="neu"] [data-view="v0"] > .grid.grid.grid.nh-zu-schutz > .card:is(.k-stack, .k-history) { display: none !important; }
+/* :not(#_#_) hebt das Gewicht, sonst gewinnt die Regel für pausierte Geräte weiter unten und Musik bleibt offen */
+.grid.nh-zu-astro > .n-astrobox:not(#_#_),
+.grid.nh-zu-musik > .k-media:not(#_#_#_#_),
+.grid.nh-zu-klima > .card:is(.k-roomtemps, .mz-vent-card, .k-forecast):not(#_#_),
+.grid.nh-zu-schutz > .card:is(.k-stack, .k-history):not(#_#_) { display: none !important; }
+/* Astro hat die Überschrift im Bereich, die Kacheln stehen frei wie bei den anderen */
+.grid > .card.n-astrobox:not(#_#_) { padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; overflow: visible !important; }
+.grid > .card.n-astrobox:not(#_#_)::before, .grid > .card.n-astrobox:not(#_#_)::after { content: none !important; }
+.card.n-astrobox > h2:not(#_#_) { display: none !important; }
 
 /* Der Tacho steht in „Energie & Charts“, der Verlauf nennt den aktuellen Wert schon */
 html[data-ui="neu"] [data-view="v0"] > .grid.grid.grid > .card.k-dial { display: none !important; }
 html[data-ui="neu"] body[data-tab="v0"] .hero .chip2.nh-twice { display: none !important; }
 
-/* Pausierte Geräte: eine schlanke Zeile mit Cover, Titel und Tasten */
-html[data-ui="neu"] [data-view="v0"] > .grid > .k-media:not(.n-playing) :is(.mz-prog-row, .slider-row, .m-info, .mz-cover-sync-btn) { display: none !important; }
-html[data-ui="neu"] [data-view="v0"] > .grid > .k-media:not(.n-playing) .m-head .mz-media-art { width: 52px !important; height: 52px !important; }
-html[data-ui="neu"] [data-view="v0"] > .grid.grid.grid > .k-media:not(.n-playing):not([style*="display: none"]):not([style*="display:none"]) { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 16px; min-height: 0 !important; }
-html[data-ui="neu"] [data-view="v0"] > .grid.grid.grid > .k-media:not(.n-playing) > h2 { grid-column: 1 / -1; margin: 0 !important; }
-html[data-ui="neu"] [data-view="v0"] > .grid.grid.grid > .k-media:not(.n-playing) > .m-head { grid-column: 1; min-width: 0; margin: 0 !important; }
-html[data-ui="neu"] [data-view="v0"] > .grid.grid.grid > .k-media:not(.n-playing) > .m-ctl { grid-column: 2; display: flex !important; gap: 8px; margin: 0 !important; }
-html[data-ui="neu"] [data-view="v0"] > .grid.grid.grid > .k-media:not(.n-playing) > .m-ctl .tile { flex: none; width: 52px !important; min-width: 0 !important; min-height: 48px !important; }
+/* Musik: immer eine schmale Zeile, auch wenn etwas läuft. Cover, Titel, Suchen, Pause, Weiter; Lautstärke und Rest stehen in „Medien“ */
+.view[data-view="v0"] > .grid > .k-media:not([style*="display: none"], [style*="display:none"]):not(#_#_) { display: grid !important; grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-rows: auto auto; align-content: center; align-items: center; gap: 0 12px !important; min-height: 0 !important; padding: 11px 14px !important; }
+.view[data-view="v0"] > .grid > .k-media > :not(.mz-media-bg, h2, .m-head, .m-ctl):not(#_#_), .view[data-view="v0"] > .grid > .k-media :is(.mz-cover-sync-btn, .m-album, .n-eq):not(#_#_) { display: none !important; }
+.view[data-view="v0"] > .grid > .k-media > :is(h2, .m-head):not(#_#_) { display: contents !important; }
+.view[data-view="v0"] > .grid > .k-media > h2:not(#_#_)::before { display: none !important; }
+.view[data-view="v0"] > .grid > .k-media :is(.mz-media-art, .mz-media-art-ph):not(#_#_) { grid-column: 1; grid-row: 1 / 3; width: 50px !important; height: 50px !important; margin: 0 !important; border-radius: 12px !important; }
+.view[data-view="v0"] > .grid > .k-media > h2 > span:first-child:not(#_#_) { grid-column: 2; grid-row: 1; min-width: 0; overflow: hidden; margin: 0 !important; font-size: 12px !important; line-height: 1.3 !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; text-overflow: ellipsis; white-space: nowrap; opacity: .85; }
+.view[data-view="v0"] > .grid > .k-media :is(h2 > span, .nm-open, .mz-media-art, .mz-media-art-ph, .m-text, .m-ctl):not(#_#_) { position: relative; z-index: 1; } /* über dem Cover-Hintergrund */
+/* Titel und Interpret in einer Zeile: Titel – Interpret */
+.view[data-view="v0"] > .grid > .k-media .m-text:not(#_#_) { grid-column: 2; grid-row: 2; display: flex !important; align-items: baseline; gap: 8px; min-width: 0; margin: 0 !important; }
+.view[data-view="v0"] > .grid > .k-media .m-text > :is(.m-track, .muted):not(#_#_) { flex: 0 1 auto; min-width: 0; margin: 0 !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.view[data-view="v0"] > .grid > .k-media .m-track:not(#_#_) { flex-shrink: 1; font-size: 16px !important; line-height: 1.35 !important; } .view[data-view="v0"] > .grid > .k-media .m-text > .muted:not(#_#_) { flex-shrink: 3; font-size: 13px !important; }
+.view[data-view="v0"] > .grid > .k-media .nm-open:not(#_#_) { grid-column: 3; grid-row: 1 / 3; width: 44px !important; height: 44px !important; margin: 0 -4px 0 0 !important; }
+.view[data-view="v0"] > .grid > .k-media > .m-ctl:not(#_#_) { grid-column: 4; grid-row: 1 / 3; display: flex !important; gap: 8px !important; margin: 0 !important; }
+.view[data-view="v0"] > .grid > .k-media > .m-ctl .tile:not(#_#_) { flex: none; width: 44px !important; min-width: 0 !important; height: 44px !important; min-height: 44px !important; margin: 0 !important; padding: 0 !important; border-radius: 50% !important; }
+.view[data-view="v0"] > .grid > .k-media > .m-ctl .tile:not([data-cap="speaker_playing"], [data-cap="speaker_next"]):not(#_#_) { display: none !important; }
+.view[data-view="v0"] > .grid > .k-media.n-playing:not(#_#_) { box-shadow: none !important; }
 
 @media (min-width: 1000px) {
   html[data-ui="neu"] [data-view="v0"] > .grid.grid.grid > .card:is(.k-tiles, .k-history) { grid-column: 1 / -1 !important; }
@@ -47,7 +62,7 @@ html[data-ui="neu"] [data-view="v0"] > .grid.grid.grid > .k-media:not(.n-playing
   html[data-ui="neu"] body[data-tab="v0"] .hero.hero .chip2 { flex: 1 1 0; }
 }
 @media (max-width: 768px) {
-  /* Am Handy reicht bei Pause der Startknopf */
-  html[data-ui="neu"] [data-view="v0"] > .grid.grid.grid > .k-media:not(.n-playing) > .m-ctl .tile:not([data-cap="speaker_playing"]) { display: none !important; }
+  .view[data-view="v0"] > .grid > .k-media:not(#_#_#_) { gap: 0 9px !important; padding: 9px 11px !important; }
   html[data-ui="neu"] body[data-tab="v0"] .hero.hero .chip2 { flex: 1 0 auto; padding: 0 8px !important; gap: 5px !important; font-size: 12.5px !important; }
 }
+@media (max-width: 999px) { .view[data-view="v0"] > .grid > .k-media .m-text > .muted:not(#_#_#_) { display: none !important; } }

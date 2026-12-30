@@ -1,5 +1,16 @@
 # Änderungen
 
+## 2.11.6 – 30.12.2026
+
+### Geändert
+- Übersicht auf der Startseite flacher und ruhiger: Farbe gibt es nur noch dort, wo gerade etwas an ist. Räume mit Licht, laufende Musik und der Sauger stehen direkt in den Feldern.
+- Musik auf der Startseite als schmale Zeile mit Bild, Suchen, Pause und Weiter. Die großen Kacheln gibt es im Medien-Tab.
+- Der Astro-Block lässt sich einklappen.
+
+### Behoben
+- Der Musik-Abschnitt lässt sich wieder einklappen, auch während etwas läuft.
+- Das Wetter im Kopf wird auf dem Tablet im Querformat nicht mehr abgeschnitten.
+
 ## 2.11.5 – 30.12.2026
 
 ### Geändert
