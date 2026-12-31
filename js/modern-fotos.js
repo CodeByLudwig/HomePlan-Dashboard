@@ -176,7 +176,8 @@
     const clear = () => { root.classList.remove('has-foto'); wall.replaceChildren(); cap.replaceChildren(); };
     const next = async () => {
       if (root.hidden || document.hidden || root.classList.contains('is-night')) return;
-      if (!on || !list.length) { clear(); return; }
+      // Das Modellhaus füllt den Sperrbildschirm selbst: dann weder Foto noch Beschriftung
+      if (!on || !list.length || window.HomePlanModel?.wanted?.()) { clear(); return; }
       const f = list[at++ % list.length];
       if (wall.lastChild?.dataset?.id === String(f.id)) return; // nur ein Foto da: es bleibt stehen
       const run = ++mine;

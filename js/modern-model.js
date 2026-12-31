@@ -153,13 +153,14 @@
   // ── Haus herüberholen und zurückgeben ───────────────────────────────────
   const ready = () => typeof renderer !== 'undefined' && typeof camera !== 'undefined' && typeof deviceObjects !== 'undefined' && Array.isArray(window.windowShutters) && typeof window.updateSmart3D === 'function' && document.getElementById('hp-3d-loading')?.classList.contains('done');
   let waiting = 0;
+  let failed = false; // Haus lädt auf diesem Gerät nicht: dann dürfen die Astrofotos ran
   const enter = () => {
     clearInterval(waiting);
     if (model.on || root.hidden || !wanted()) return;
     if (!ready()) {
       window.hpLoad3D?.();
       let n = 0;
-      waiting = setInterval(() => { if (ready()) enter(); else if (++n > 120) clearInterval(waiting); }, 500);
+      waiting = setInterval(() => { if (ready()) enter(); else if (++n > 120) { clearInterval(waiting); failed = true; } }, 500);
       return;
     }
     window.HomePlanTime?.exit();
@@ -293,7 +294,7 @@
   new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['hidden'] });
   sync();
   addEventListener('resize', () => { lay = null; });
-  Object.assign(model, { enter, exit, level: () => q, setLevel, angle: v => { angle = v; } });
+  Object.assign(model, { wanted: () => wanted() && (model.on || !failed), enter, exit, level: () => q, setLevel, angle: v => { angle = v; } });
 
   // ── Einstellungen → Allgemein ───────────────────────────────────────────
   const after = document.querySelector('#mz-cfg-panel-optik > .n-wall');

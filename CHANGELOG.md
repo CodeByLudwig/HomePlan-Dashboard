@@ -1,5 +1,10 @@
 # Änderungen
 
+## 2.11.7 – 31.12.2026
+
+### Behoben
+- Ist das 3D-Haus auf dem Sperrbildschirm an, stehen oben links keine Texte der Astrofotos mehr.
+
 ## 2.11.6 – 30.12.2026
 
 ### Geändert
